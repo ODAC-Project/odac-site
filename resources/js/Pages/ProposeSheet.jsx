@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Link, useForm } from "@inertiajs/react";
+import { useState } from "react";
 import Icon from "../Components/Icon";
 import Layout from "../Components/Layout";
 import { Card, CardTitle, PageHeader } from "../Components/ui";
@@ -31,6 +32,7 @@ export default function ProposeSheet({
     sent,
 }) {
     const { t, field: libelle } = useT();
+    const [apercu, setApercu] = useState(false);
     const aujourdhui = new Date().toISOString().slice(0, 10);
     const form = useForm({
         odac_id: device?.odac_id ?? "",
@@ -261,6 +263,15 @@ export default function ProposeSheet({
                             <legend className="text-sm font-semibold text-ink-100">
                                 {t("propose_sheet.facts_title")}
                             </legend>
+                            {/* OPRA n'a aucun chemin de modification : on
+                                n'edite jamais une valeur, on ajoute un profil
+                                avec sa source. C'est aussi la regle d'ODAC -
+                                « une contribution est un fichier neuf » - et
+                                l'ecran doit le dire, sinon un contributeur
+                                croit ecraser ce qui est la. */}
+                            <p className="mt-2 text-xs text-ink-400">
+                                {t("propose_sheet.adds_claim")}
+                            </p>
                             {form.errors.payload && (
                                 <p className="mt-2 text-xs text-rose-300">
                                     {t("propose_sheet.nothing")}
@@ -352,6 +363,46 @@ export default function ProposeSheet({
                                 className={CHAMP}
                             />
                         </label>
+
+                        {/* L'equivalent du « Generate JSON » d'OPRA : montrer
+                            au contributeur ce qui partira en son nom AVANT
+                            qu'il envoie. Bon marche, et c'est la seule facon de
+                            verifier que rien d'autre ne sort. */}
+                        <div>
+                            <button
+                                type="button"
+                                onClick={() => setApercu(!apercu)}
+                                className="text-sm text-accent-300 underline-offset-2 hover:underline"
+                            >
+                                {apercu
+                                    ? t("propose_sheet.preview_hide")
+                                    : t("propose_sheet.preview")}
+                            </button>
+                            {apercu && (
+                                <>
+                                    <pre className="mt-2 max-h-72 overflow-auto rounded-lg bg-ink-950 p-3 text-xs text-ink-200">
+                                        {JSON.stringify(
+                                            {
+                                                device: device?.odac_id ?? d.device_name,
+                                                submitted_by: d.pseudonym,
+                                                source: {
+                                                    url: d.source_url,
+                                                    quote: d.source_quote,
+                                                    read_on: d.read_on,
+                                                    names_subject: d.source_names_subject,
+                                                },
+                                                facts: d.payload,
+                                            },
+                                            null,
+                                            2,
+                                        )}
+                                    </pre>
+                                    <p className="mt-1 text-xs text-ink-400">
+                                        {t("propose_sheet.preview_why")}
+                                    </p>
+                                </>
+                            )}
+                        </div>
 
                         {user ? (
                             <>

@@ -445,9 +445,13 @@
             "note": "Anything else worth saying",
             "nothing": "Fill in at least one field, or use the free-text form instead.",
             "send": "Send this sheet",
-            "sent": "Thank you — it is in the moderation queue and the curator has been told.",
-            "queue_note": "Nothing goes into the public repository on its own: a curator turns a proposal into a sheet, with its source, and the continuous integration validates it.",
-            "free_text": "Only have a model name? Use the free-text form."
+            "sent": "Thank you — it is recorded here and the curator has been told. Nothing is public yet.",
+            "queue_note": "Your sheet is recorded here, not on GitHub. A curator turns it into a claim with its source; it then goes out for public review, and the continuous integration validates it before anyone merges it.",
+            "free_text": "Only have a model name? Use the free-text form.",
+        "adds_claim": "You are not editing a value: you are adding a claim, with its own source. What is already there keeps its own, and the sheet shows both side by side when they disagree — that disagreement is the point of the model, not a defect.",
+        "preview": "Show what will be sent in your name",
+        "preview_hide": "Hide it",
+        "preview_why": "Nothing else goes out: no address, no account id, only the pseudonym you chose."
     },
     "propose": {
         "title": "Propose",

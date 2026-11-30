@@ -445,9 +445,13 @@
             "note": "Autre chose à signaler",
             "nothing": "Remplissez au moins un champ, ou utilisez le formulaire en texte libre.",
             "send": "Envoyer cette fiche",
-            "sent": "Merci — c'est dans la file de modération et le curateur est prévenu.",
-            "queue_note": "Rien n'entre tout seul dans le dépôt public : un curateur transforme une proposition en fiche, avec sa source, et l'intégration continue la valide.",
-            "free_text": "Vous n'avez qu'un nom de modèle ? Utilisez le formulaire en texte libre."
+            "sent": "Merci — c'est enregistré ici et le curateur est prévenu. Rien n'est encore public.",
+            "queue_note": "Votre fiche est enregistrée ici, pas sur GitHub. Un curateur la transforme en revendication avec sa source ; elle part ensuite en relecture publique, et l'intégration continue la valide avant qu'un humain la fusionne.",
+            "free_text": "Vous n'avez qu'un nom de modèle ? Utilisez le formulaire en texte libre.",
+        "adds_claim": "Vous ne modifiez pas une valeur : vous ajoutez une revendication, avec sa propre source. Ce qui est déjà là garde la sienne, et la fiche montre les deux côte à côte quand elles divergent — ce désaccord est le cœur du modèle, pas un défaut.",
+        "preview": "Voir ce qui partira en votre nom",
+        "preview_hide": "Masquer",
+        "preview_why": "Rien d'autre ne sort : ni adresse, ni identifiant de compte, seulement le pseudonyme que vous avez choisi."
     },
     "propose": {
         "title": "Proposer",
