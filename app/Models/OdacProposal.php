@@ -14,6 +14,6 @@ class OdacProposal extends Model
 
     protected function casts(): array
     {
-        return ['licence_agreed_at' => 'datetime'];
+        return ['licence_agreed_at' => 'datetime', 'payload' => 'array'];
     }
 }

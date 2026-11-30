@@ -83,6 +83,7 @@
         "0": "Below level 2",
         "2": "What the device accepts",
         "3": "What it does inside",
+        "4": "Measured",
         "at_least": "Level {n} and above"
     },
     "identity": {
@@ -380,7 +381,7 @@
     },
     "ladder": {
         "title": "Where this sheet stands",
-        "what_for": "Why three levels?",
+        "what_for": "Why four levels?",
         "identity": "Recognised",
         "identity_gives": "The player knows which device is plugged in.",
         "identity_how": "It needs a USB identity (VID:PID) or a sourced match.",
@@ -388,6 +389,9 @@
         "level2_gives": "The player sends the right format, no trial and error.",
         "level3": "Level 3: what it does inside",
         "level3_gives": "The player prepares the signal for this very device.",
+        "level4": "Level 4: measured",
+        "level4_gives": "A correction profile for this very unit, and the documented facts confirmed.",
+        "level4_how": "This one cannot be filled in from a form: it takes a laboratory measurement of that device. Nothing in the catalogue has reached it yet.",
         "missing": "Missing:"
     },
     "why": {
@@ -412,6 +416,38 @@
         "rule_3": "The database is open (CC BY-SA 4.0): any player can read it, not only Tune.",
         "cta_new": "Propose a device",
         "cta_browse": "Browse devices"
+    },
+    "propose_sheet": {
+            "title": "Fill in a sheet",
+            "intro": "Enter what a maker's page or a manual states about one converter, field by field. Everything is optional except the source: a figure without the words that carry it is an address, not evidence.",
+            "source_title": "The source, first",
+            "source_why": "ODAC refuses a value whose source does not quote the words stating it. So we ask for the quotation before the figures — it is the one thing nobody can add afterwards.",
+            "source_url": "Address of the page or document",
+            "source_quote": "The exact words that state it",
+            "source_quote_ph": "e.g. USB Type B: 44.1kHz to 768kHz - 16bit to 32bit",
+            "read_on": "Date you read it",
+            "names_subject": "This source names THIS model, not a range",
+            "names_subject_why": "A source about a whole range, cited for one model, is the most common error in this data. Say so and it is still admissible.",
+            "which": "Which device",
+            "new_device": "A device that is not in the base",
+            "device_name": "Brand and model",
+            "existing": "Already on the sheet:",
+            "facts_title": "What the source states",
+            "level_title": "Level {n}",
+            "level_2_gives": "The player sends the right format, with no trial and error.",
+            "level_3_gives": "The player prepares the signal for this very device.",
+            "inputs_title": "Ceilings per input",
+            "inputs_why": "Only if the source gives them per socket. A device ceiling copied onto every input is wrong far more often than it is right: optical rarely passes 96 kHz, and one catalogue record states eight times the rate on USB than on AES.",
+            "yes": "yes",
+            "no": "no",
+            "unknown": "unknown — asked, nobody knows",
+            "leave": "leave empty",
+            "note": "Anything else worth saying",
+            "nothing": "Fill in at least one field, or use the free-text form instead.",
+            "send": "Send this sheet",
+            "sent": "Thank you — it is in the moderation queue and the curator has been told.",
+            "queue_note": "Nothing goes into the public repository on its own: a curator turns a proposal into a sheet, with its source, and the continuous integration validates it.",
+            "free_text": "Only have a model name? Use the free-text form."
     },
     "propose": {
         "title": "Propose",

@@ -77,5 +77,24 @@ return [
     'proposals' => [
         'github_token' => env('ODAC_GITHUB_TOKEN', ''),
         'github_repo' => env('ODAC_GITHUB_REPO', 'ODAC-Project/ODAC'),
+
+        /*
+        | Notify the curator by mail, through Resend, as soon as a proposal is
+        | stored. Until 2026-12-01 nothing was sent at all: a proposal waited in
+        | the database for someone to run `php artisan odac:proposals`, so the
+        | one person who could act on it had no way of knowing it existed.
+        |
+        | An empty key switches the mail off and the proposal simply stays in the
+        | queue - the same shape as the GitHub token above, and for the same
+        | reason: a missing secret must degrade, never fail a contribution the
+        | person has already made.
+        |
+        | `notify_from` has to be a domain verified in the Resend account, or the
+        | API refuses the send. It is never the contributor's address: a
+        | contributor is a chosen pseudonym here and we do not hold their mail.
+        */
+        'resend_key' => env('ODAC_RESEND_KEY', ''),
+        'notify_to' => env('ODAC_NOTIFY_TO', 'remi@tune.audio'),
+        'notify_from' => env('ODAC_NOTIFY_FROM', 'ODAC <odac@tune.audio>'),
     ],
 ];

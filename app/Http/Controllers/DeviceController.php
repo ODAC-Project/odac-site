@@ -119,6 +119,11 @@ class DeviceController extends Controller
                 'completeness' => $figures['levels']['known'] ? [
                     'level2_missing' => Completeness::missing($device->data, $levels[2] ?? []),
                     'level3_missing' => Completeness::missing($device->data, $levels[3] ?? []),
+                    // Le niveau 4 existe dans le vocabulaire depuis le debut et
+                    // n'etait pas a l'ecran. Il est le seul a ne jamais pouvoir
+                    // etre rempli par une contribution : ses deux champs
+                    // viennent d'une mesure en laboratoire.
+                    'level4_missing' => Completeness::missing($device->data, $levels[4] ?? []),
                 ] : null,
             ]);
         });

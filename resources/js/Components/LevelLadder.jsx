@@ -5,9 +5,16 @@ import { proposeHref } from "./SignalPath";
 import { useT } from "../i18n";
 
 /**
- * Where this record stands, as three steps a player climbs: recognise the
- * device, know what it accepts, know what it does inside. Each step says what
- * it lets the player do, and what is still missing for this device.
+ * Where this record stands, as four steps a player climbs: recognise the
+ * device, know what it accepts, know what it does inside, and have it measured.
+ * Each step says what it lets the player do, and what is still missing here.
+ *
+ * LEVEL 4 IS DELIBERATELY DIFFERENT. The first three offer each missing field as
+ * a link to the proposal form, because a person reading a page can fill them in.
+ * Level 4 cannot be filled in that way at all - `correctable` and
+ * `device_correction_profile` come from a laboratory measurement of that very
+ * unit - so offering the form there would invite a contribution the catalogue
+ * would have to refuse. It states what it takes instead.
  */
 export default function LevelLadder({ identity, completeness }) {
     const { t, field } = useT();
@@ -23,9 +30,16 @@ export default function LevelLadder({ identity, completeness }) {
             done: identity.level >= 3,
             missing: completeness?.level3_missing ?? [],
         },
+        {
+            key: "level4",
+            done: identity.level >= 4,
+            // Jamais de lien « proposer » ici : voir le commentaire ci-dessus.
+            missing: [],
+            lab: true,
+        },
     ];
     return (
-        <ol className="grid gap-3 md:grid-cols-3">
+        <ol className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {steps.map((s) => (
                 <li
                     key={s.key}
@@ -69,6 +83,11 @@ export default function LevelLadder({ identity, completeness }) {
                     {!s.done && s.key === "identity" && (
                         <p className="mt-3 text-xs text-ink-400">
                             {t("ladder.identity_how")}
+                        </p>
+                    )}
+                    {!s.done && s.lab && (
+                        <p className="mt-3 text-xs text-ink-400">
+                            {t("ladder.level4_how")}
                         </p>
                     )}
                 </li>

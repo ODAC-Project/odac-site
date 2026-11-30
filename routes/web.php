@@ -4,6 +4,7 @@
 
 use App\Http\Controllers\Contribution\MozaikAuthController;
 use App\Http\Controllers\Contribution\ProposalController;
+use App\Http\Controllers\Contribution\SheetProposalController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\MirrorController;
 use App\Http\Controllers\PageController;
@@ -34,6 +35,10 @@ Route::get('/pourquoi', [PageController::class, 'why'])->name('why');
 Route::middleware('contribution')->group(function () {
     Route::get('/proposer', [ProposalController::class, 'create'])->name('proposals.create');
     Route::post('/proposer', [ProposalController::class, 'store'])->middleware('throttle:10,60')->name('proposals.store');
+    // La fiche saisie champ par champ. Meme file, meme courriel, meme licence
+    // que la proposition en texte ; seule la forme de la saisie change.
+    Route::get('/proposer/fiche', [SheetProposalController::class, 'create'])->name('sheets.create');
+    Route::post('/proposer/fiche', [SheetProposalController::class, 'store'])->middleware('throttle:10,60')->name('sheets.store');
     Route::get('/connexion/mozaiklabs', [MozaikAuthController::class, 'redirect'])->name('mozaik.redirect');
     Route::get('/connexion/mozaiklabs/retour', [MozaikAuthController::class, 'callback'])->name('mozaik.callback');
     Route::post('/deconnexion', [MozaikAuthController::class, 'logout'])->name('mozaik.logout');

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
 use App\Jobs\ForwardProposalToGitHub;
+use App\Jobs\NotifyCuratorOfProposal;
 use App\Models\OdacDevice;
 use App\Models\OdacProposal;
 use Illuminate\Http\RedirectResponse;
@@ -76,7 +77,15 @@ class ProposalController extends Controller
             'author_pseudonym' => trim($data['pseudonym']),
             'licence_agreed_at' => now(),
         ]);
+        // L'ORDRE COMPTE, et il est tenu par le pilote `sync` : les deux
+        // travaux sont enregistres apres la reponse et joues dans cet ordre,
+        // donc l'issue existe quand le courriel est redige et le curateur
+        // recoit le lien vers ce qu'il a a valider. Si une vraie file arrive un
+        // jour, NotifyCuratorOfProposal relit la proposition et dit simplement
+        // que rien n'est encore sur GitHub : l'ordre est un confort, pas une
+        // condition de justesse.
         ForwardProposalToGitHub::dispatch($proposal->id)->afterResponse();
+        NotifyCuratorOfProposal::dispatch($proposal->id)->afterResponse();
 
         return redirect('/proposer'.($proposal->odac_id ? '?device='.urlencode($proposal->odac_id) : ''))
             ->with('proposal_sent', $proposal->id);

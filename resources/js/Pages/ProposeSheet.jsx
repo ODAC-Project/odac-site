@@ -1,0 +1,446 @@
+// SPDX-License-Identifier: Apache-2.0
+import { Link, useForm } from "@inertiajs/react";
+import Icon from "../Components/Icon";
+import Layout from "../Components/Layout";
+import { Card, CardTitle, PageHeader } from "../Components/ui";
+import { useT } from "../i18n";
+
+const CHAMP =
+    "mt-1 w-full rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-ink-100";
+
+/**
+ * A sheet filled in field by field, as against the free-text form next door.
+ *
+ * THE SOURCE COMES FIRST, and that is the whole design. ODAC refuses a value
+ * whose source does not quote the words stating it, so a form that collects
+ * figures and asks for the source afterwards collects figures the catalogue
+ * then has to refuse. Here the quotation is a required field, above the facts,
+ * and every figure the person types sits under the words they just pasted.
+ *
+ * Nothing else is required. One fact with its source is a contribution -
+ * `docs/CONTRIBUTING.md`: "A contribution is one new file" - and a form that
+ * demands a full sheet gets abandoned instead of filled.
+ */
+export default function ProposeSheet({
+    device,
+    fields,
+    inputs,
+    user,
+    signin_enabled: signinEnabled,
+    signin_failed: signinFailed,
+    sent,
+}) {
+    const { t, field: libelle } = useT();
+    const aujourdhui = new Date().toISOString().slice(0, 10);
+    const form = useForm({
+        odac_id: device?.odac_id ?? "",
+        device_name: "",
+        source_url: "",
+        source_quote: "",
+        read_on: aujourdhui,
+        source_names_subject: true,
+        message: "",
+        payload: {},
+        pseudonym: user?.name ?? "",
+        licence: false,
+    });
+    const d = form.data;
+    const retour =
+        typeof window !== "undefined"
+            ? window.location.pathname + window.location.search
+            : "/proposer/fiche";
+
+    const poser = (nom, valeur) =>
+        form.setData("payload", { ...d.payload, [nom]: valeur });
+    const poserEntree = (entree, cle, valeur) =>
+        form.setData("payload", {
+            ...d.payload,
+            inputs: {
+                ...(d.payload.inputs ?? {}),
+                [entree]: { ...(d.payload.inputs?.[entree] ?? {}), [cle]: valeur },
+            },
+        });
+
+    // Ce que la fiche porte deja, pour que personne n'ecrase sans le savoir.
+    const deja = (nom) => {
+        const v = device?.current?.[nom];
+        if (v === undefined || v === null) return null;
+        const texte =
+            v === true ? t("propose_sheet.yes") : v === false ? t("propose_sheet.no") : String(v);
+        return (
+            <span className="ml-2 text-xs text-ink-400">
+                {t("propose_sheet.existing")} <b className="text-ink-200">{texte}</b>
+            </span>
+        );
+    };
+
+    const rendre = (nom, champ) => {
+        const v = d.payload[nom] ?? "";
+        if (champ.type === "tristate") {
+            return (
+                <select value={v} onChange={(e) => poser(nom, e.target.value)} className={CHAMP}>
+                    <option value="">{t("propose_sheet.leave")}</option>
+                    <option value="yes">{t("propose_sheet.yes")}</option>
+                    <option value="no">{t("propose_sheet.no")}</option>
+                    <option value="unknown">{t("propose_sheet.unknown")}</option>
+                </select>
+            );
+        }
+        if (champ.type === "choice") {
+            return (
+                <select value={v} onChange={(e) => poser(nom, e.target.value)} className={CHAMP}>
+                    <option value="">{t("propose_sheet.leave")}</option>
+                    {champ.values.map((x) => (
+                        <option key={x} value={x}>
+                            {x === "unknown" ? t("propose_sheet.unknown") : String(x)}
+                        </option>
+                    ))}
+                </select>
+            );
+        }
+        return (
+            <input
+                type={champ.type === "text" ? "text" : "number"}
+                step={champ.type === "number" ? "0.1" : "1"}
+                value={v}
+                onChange={(e) => poser(nom, e.target.value)}
+                maxLength={champ.type === "text" ? 300 : undefined}
+                className={CHAMP}
+            />
+        );
+    };
+
+    const niveaux = [2, 3].map((n) => [
+        n,
+        Object.entries(fields).filter(([, c]) => c.level === n),
+    ]);
+
+    const envoyer = (e) => {
+        e.preventDefault();
+        form.post("/proposer/fiche", { preserveScroll: true });
+    };
+
+    return (
+        <Layout title={t("propose_sheet.title")}>
+            <PageHeader
+                title={t("propose_sheet.title")}
+                intro={t("propose_sheet.intro")}
+            />
+
+            {sent && (
+                <p
+                    className="mb-4 flex items-start gap-2 rounded-xl bg-accent-400/10 p-4 text-sm text-accent-200 ring-1 ring-inset ring-accent-400/30"
+                    role="status"
+                >
+                    <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />
+                    {t("propose_sheet.sent")}
+                </p>
+            )}
+            {signinFailed && (
+                <p
+                    className="mb-4 rounded-xl bg-rose-400/10 p-4 text-sm text-rose-200 ring-1 ring-inset ring-rose-400/30"
+                    role="alert"
+                >
+                    {t("propose.signin_failed")}
+                </p>
+            )}
+
+            <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+                <Card className="p-5 sm:p-6">
+                    <form onSubmit={envoyer} className="space-y-6">
+                        <fieldset>
+                            <legend className="text-sm font-semibold text-ink-100">
+                                {t("propose_sheet.which")}
+                            </legend>
+                            {device ? (
+                                <p className="mt-2 text-sm text-ink-300">
+                                    <b className="text-ink-100">
+                                        {device.brand} {device.model}
+                                    </b>{" "}
+                                    <code className="text-xs text-ink-400">
+                                        {device.odac_id}
+                                    </code>
+                                </p>
+                            ) : (
+                                <label className="mt-2 block text-sm">
+                                    <span className="text-ink-300">
+                                        {t("propose_sheet.device_name")}
+                                    </span>
+                                    <input
+                                        value={d.device_name}
+                                        onChange={(e) =>
+                                            form.setData("device_name", e.target.value)
+                                        }
+                                        placeholder={t("propose.device_name_ph")}
+                                        maxLength={191}
+                                        className={CHAMP}
+                                    />
+                                    {form.errors.device_name && (
+                                        <span className="mt-1 block text-xs text-rose-300">
+                                            {t("propose.required")}
+                                        </span>
+                                    )}
+                                </label>
+                            )}
+                        </fieldset>
+
+                        {/* La source, avant les chiffres. */}
+                        <fieldset className="rounded-xl bg-ink-850 p-4 ring-1 ring-inset ring-accent-400/20">
+                            <legend className="px-1 text-sm font-semibold text-accent-200">
+                                {t("propose_sheet.source_title")}
+                            </legend>
+                            <p className="text-xs text-ink-400">
+                                {t("propose_sheet.source_why")}
+                            </p>
+                            <label className="mt-3 block text-sm">
+                                <span className="text-ink-300">
+                                    {t("propose_sheet.source_url")}
+                                </span>
+                                <input
+                                    type="url"
+                                    value={d.source_url}
+                                    onChange={(e) => form.setData("source_url", e.target.value)}
+                                    placeholder="https://"
+                                    className={CHAMP}
+                                />
+                                {form.errors.source_url && (
+                                    <span className="mt-1 block text-xs text-rose-300">
+                                        {form.errors.source_url}
+                                    </span>
+                                )}
+                            </label>
+                            <label className="mt-3 block text-sm">
+                                <span className="text-ink-300">
+                                    {t("propose_sheet.source_quote")}
+                                </span>
+                                <textarea
+                                    rows={2}
+                                    value={d.source_quote}
+                                    onChange={(e) => form.setData("source_quote", e.target.value)}
+                                    placeholder={t("propose_sheet.source_quote_ph")}
+                                    maxLength={300}
+                                    className={CHAMP}
+                                />
+                                {form.errors.source_quote && (
+                                    <span className="mt-1 block text-xs text-rose-300">
+                                        {form.errors.source_quote}
+                                    </span>
+                                )}
+                            </label>
+                            <label className="mt-3 block text-sm sm:w-56">
+                                <span className="text-ink-300">
+                                    {t("propose_sheet.read_on")}
+                                </span>
+                                <input
+                                    type="date"
+                                    max={aujourdhui}
+                                    value={d.read_on}
+                                    onChange={(e) => form.setData("read_on", e.target.value)}
+                                    className={CHAMP}
+                                />
+                            </label>
+                            <label className="mt-3 flex items-start gap-2 text-sm text-ink-300">
+                                <input
+                                    type="checkbox"
+                                    checked={d.source_names_subject}
+                                    onChange={(e) =>
+                                        form.setData("source_names_subject", e.target.checked)
+                                    }
+                                    className="mt-1"
+                                />
+                                <span>
+                                    {t("propose_sheet.names_subject")}
+                                    <span className="mt-1 block text-xs text-ink-400">
+                                        {t("propose_sheet.names_subject_why")}
+                                    </span>
+                                </span>
+                            </label>
+                        </fieldset>
+
+                        <fieldset>
+                            <legend className="text-sm font-semibold text-ink-100">
+                                {t("propose_sheet.facts_title")}
+                            </legend>
+                            {form.errors.payload && (
+                                <p className="mt-2 text-xs text-rose-300">
+                                    {t("propose_sheet.nothing")}
+                                </p>
+                            )}
+                            {niveaux.map(([n, liste]) => (
+                                <div key={n} className="mt-4">
+                                    <p className="text-xs font-semibold tracking-wide text-ink-200 uppercase">
+                                        {t("propose_sheet.level_title", { n })}
+                                    </p>
+                                    <p className="text-xs text-ink-400">
+                                        {t(`propose_sheet.level_${n}_gives`)}
+                                    </p>
+                                    <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                                        {liste.map(([nom, champ]) => (
+                                            <label key={nom} className="block text-sm">
+                                                <span className="text-ink-300">
+                                                    {libelle(nom) || nom}
+                                                </span>
+                                                {deja(nom)}
+                                                {rendre(nom, champ)}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </fieldset>
+
+                        <fieldset>
+                            <legend className="text-sm font-semibold text-ink-100">
+                                {t("propose_sheet.inputs_title")}
+                            </legend>
+                            <p className="mt-1 text-xs text-ink-400">
+                                {t("propose_sheet.inputs_why")}
+                            </p>
+                            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                                {inputs.map((entree) => (
+                                    <div
+                                        key={entree}
+                                        className="rounded-lg border border-ink-700 p-2"
+                                    >
+                                        <p className="text-xs font-semibold text-ink-200">
+                                            {libelle(entree) || entree}
+                                        </p>
+                                        <div className="mt-1 flex gap-2">
+                                            <select
+                                                aria-label={`${entree} PCM`}
+                                                value={d.payload.inputs?.[entree]?.pcm_max_hz ?? ""}
+                                                onChange={(e) =>
+                                                    poserEntree(entree, "pcm_max_hz", e.target.value)
+                                                }
+                                                className="w-full rounded-md border border-ink-600 bg-ink-900 px-2 py-1 text-xs text-ink-100"
+                                            >
+                                                <option value="">PCM —</option>
+                                                {fields.pcm_max_hz.values.map((x) => (
+                                                    <option key={x} value={x}>
+                                                        {x}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                            <select
+                                                aria-label={`${entree} DSD`}
+                                                value={d.payload.inputs?.[entree]?.dsd_max ?? ""}
+                                                onChange={(e) =>
+                                                    poserEntree(entree, "dsd_max", e.target.value)
+                                                }
+                                                className="w-full rounded-md border border-ink-600 bg-ink-900 px-2 py-1 text-xs text-ink-100"
+                                            >
+                                                <option value="">DSD —</option>
+                                                {fields.dsd_max.values.map((x) => (
+                                                    <option key={x} value={x}>
+                                                        {x === "unknown" ? "?" : x}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </fieldset>
+
+                        <label className="block text-sm">
+                            <span className="text-ink-300">{t("propose_sheet.note")}</span>
+                            <textarea
+                                rows={3}
+                                value={d.message}
+                                onChange={(e) => form.setData("message", e.target.value)}
+                                maxLength={5000}
+                                className={CHAMP}
+                            />
+                        </label>
+
+                        {user ? (
+                            <>
+                                <label className="block text-sm">
+                                    <span className="text-ink-300">
+                                        {t("propose.pseudonym")}
+                                    </span>
+                                    <input
+                                        value={d.pseudonym}
+                                        onChange={(e) =>
+                                            form.setData("pseudonym", e.target.value)
+                                        }
+                                        maxLength={64}
+                                        className={CHAMP}
+                                    />
+                                </label>
+                                <label className="flex items-start gap-2 text-sm text-ink-300">
+                                    <input
+                                        type="checkbox"
+                                        checked={d.licence}
+                                        onChange={(e) =>
+                                            form.setData("licence", e.target.checked)
+                                        }
+                                        className="mt-1"
+                                    />
+                                    <span>{t("propose.licence")}</span>
+                                </label>
+                                {form.errors.licence && (
+                                    <span className="block text-xs text-rose-300">
+                                        {t("propose.licence_needed")}
+                                    </span>
+                                )}
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <button
+                                        type="submit"
+                                        disabled={form.processing}
+                                        className="rounded-lg bg-accent-400 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-accent-300 disabled:opacity-50"
+                                    >
+                                        {t("propose_sheet.send")}
+                                    </button>
+                                    <span className="text-xs text-ink-400">
+                                        {t("propose.signed_as", { name: user.name })}
+                                    </span>
+                                </div>
+                            </>
+                        ) : (
+                            <div className="rounded-lg bg-ink-800 p-4 text-sm">
+                                <p className="text-ink-200">{t("propose.need_account")}</p>
+                                {signinEnabled ? (
+                                    <a
+                                        href={`/connexion/mozaiklabs?return=${encodeURIComponent(retour)}`}
+                                        className="mt-3 inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
+                                    >
+                                        {t("propose.signin")}
+                                    </a>
+                                ) : (
+                                    <p className="mt-2 text-xs text-ink-400">
+                                        {t("propose.signin_soon")}
+                                    </p>
+                                )}
+                            </div>
+                        )}
+                    </form>
+                </Card>
+
+                <div className="space-y-4">
+                    <Card className="p-5">
+                        <CardTitle>{t("propose.after_title")}</CardTitle>
+                        <p className="mt-3 text-sm text-ink-300">
+                            {t("propose_sheet.queue_note")}
+                        </p>
+                    </Card>
+                    <Card className="p-5">
+                        <p className="text-sm text-ink-300">
+                            {t("propose_sheet.free_text")}
+                        </p>
+                        <Link
+                            href={
+                                device
+                                    ? `/proposer?device=${encodeURIComponent(device.odac_id)}`
+                                    : "/proposer"
+                            }
+                            className="mt-3 inline-block rounded-lg border border-ink-600 px-4 py-2 text-sm text-ink-200 hover:border-accent-400/60 hover:text-accent-300"
+                        >
+                            {t("propose.title")}
+                        </Link>
+                    </Card>
+                </div>
+            </div>
+        </Layout>
+    );
+}

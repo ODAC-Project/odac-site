@@ -83,6 +83,7 @@
         "0": "Sous le niveau 2",
         "2": "Ce que l’appareil accepte",
         "3": "Ce qu’il fait à l’intérieur",
+        "4": "Mesuré",
         "at_least": "Niveau {n} et plus"
     },
     "identity": {
@@ -380,7 +381,7 @@
     },
     "ladder": {
         "title": "Où en est cette fiche",
-        "what_for": "Pourquoi trois niveaux ?",
+        "what_for": "Pourquoi quatre niveaux ?",
         "identity": "Reconnu",
         "identity_gives": "Le lecteur sait quel appareil est branché.",
         "identity_how": "Il faut une identité USB (VID:PID) ou une correspondance sourcée.",
@@ -388,6 +389,9 @@
         "level2_gives": "Le lecteur envoie le bon format, sans essai ni erreur.",
         "level3": "Niveau 3 : ce qu’il fait à l’intérieur",
         "level3_gives": "Le lecteur prépare le signal pour cet appareil précis.",
+        "level4": "Niveau 4 : mesuré",
+        "level4_gives": "Un profil de correction pour cet exemplaire, et les faits documentés confirmés.",
+        "level4_how": "Celui-là ne se remplit pas depuis un formulaire : il demande une mesure en laboratoire de l’appareil. Aucune fiche du catalogue ne l’a atteint.",
         "missing": "Il manque :"
     },
     "why": {
@@ -412,6 +416,38 @@
         "rule_3": "La base est ouverte (CC BY-SA 4.0) : n’importe quel lecteur peut la lire, pas seulement Tune.",
         "cta_new": "Proposer un appareil",
         "cta_browse": "Parcourir les appareils"
+    },
+    "propose_sheet": {
+            "title": "Remplir une fiche",
+            "intro": "Saisissez, champ par champ, ce qu'une page de fabricant ou un manuel affirme d'un convertisseur. Tout est optionnel sauf la source : un chiffre sans les mots qui le portent est une adresse, pas une preuve.",
+            "source_title": "La source, d'abord",
+            "source_why": "ODAC refuse une valeur dont la source ne cite pas les mots qui l'énoncent. Nous demandons donc la citation avant les chiffres — c'est la seule chose que personne ne peut ajouter après coup.",
+            "source_url": "Adresse de la page ou du document",
+            "source_quote": "Les mots exacts qui l'énoncent",
+            "source_quote_ph": "ex. USB Type B: 44.1kHz to 768kHz - 16bit to 32bit",
+            "read_on": "Date de votre lecture",
+            "names_subject": "Cette source nomme CE modèle, pas une gamme",
+            "names_subject_why": "Une source qui parle d'une gamme entière, citée pour un seul modèle, est l'erreur la plus fréquente de ces données. Dites-le et elle reste recevable.",
+            "which": "Quel appareil",
+            "new_device": "Un appareil absent de la base",
+            "device_name": "Marque et modèle",
+            "existing": "Déjà sur la fiche :",
+            "facts_title": "Ce que la source affirme",
+            "level_title": "Niveau {n}",
+            "level_2_gives": "Le lecteur envoie le bon format, sans essai ni erreur.",
+            "level_3_gives": "Le lecteur prépare le signal pour cet appareil précis.",
+            "inputs_title": "Plafonds par entrée",
+            "inputs_why": "Seulement si la source les donne prise par prise. Un plafond d'appareil recopié sur chaque entrée est faux bien plus souvent que juste : l'optique passe rarement 96 kHz, et une fiche du catalogue annonce huit fois la cadence sur USB que sur AES.",
+            "yes": "oui",
+            "no": "non",
+            "unknown": "inconnu — la question a été posée",
+            "leave": "laisser vide",
+            "note": "Autre chose à signaler",
+            "nothing": "Remplissez au moins un champ, ou utilisez le formulaire en texte libre.",
+            "send": "Envoyer cette fiche",
+            "sent": "Merci — c'est dans la file de modération et le curateur est prévenu.",
+            "queue_note": "Rien n'entre tout seul dans le dépôt public : un curateur transforme une proposition en fiche, avec sa source, et l'intégration continue la valide.",
+            "free_text": "Vous n'avez qu'un nom de modèle ? Utilisez le formulaire en texte libre."
     },
     "propose": {
         "title": "Proposer",
