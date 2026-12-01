@@ -41,7 +41,35 @@ class OpenProposalPullRequest implements ShouldQueue
 
     public function __construct(public int $proposalId) {}
 
+    /**
+     * NOTHING THIS JOB DOES MAY REACH THE CALLER.
+     *
+     * Both jobs are dispatched `->afterResponse()` on the `sync` driver, so
+     * they run as terminating callbacks, in order, in the same process. The
+     * loop that runs them has no try/catch: an exception thrown by THIS job
+     * stops the loop, and `NotifyCuratorOfProposal` — the only thing that
+     * tells a human a contribution arrived — never runs.
+     *
+     * The HTTP calls below do not throw on a 4xx or a 5xx (they are read with
+     * `successful()`), but they DO throw on a connection failure or a timeout:
+     * GitHub unreachable, DNS down, a token that is half-configured. On that
+     * day the curator is simply never told, and the proposal sits in a queue
+     * nobody is watching. A failure to forward must cost the forwarding, and
+     * nothing else.
+     */
     public function handle(): void
+    {
+        try {
+            $this->forward();
+        } catch (\Throwable $e) {
+            Log::warning('odac: proposal not sent to GitHub (exception)', [
+                'id' => $this->proposalId,
+                'class' => $e::class,
+            ]);
+        }
+    }
+
+    private function forward(): void
     {
         $token = (string) config('odac.proposals.github_token');
         $proposal = OdacProposal::find($this->proposalId);

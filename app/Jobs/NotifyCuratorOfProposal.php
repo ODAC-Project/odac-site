@@ -41,7 +41,28 @@ class NotifyCuratorOfProposal implements ShouldQueue
 
     public function __construct(public int $proposalId) {}
 
+    /**
+     * Same shelter as the forwarding job, and for the same reason: these run
+     * as terminating callbacks one after the other, and a throw escapes into
+     * the loop that runs them. This one is last today, so nothing follows it —
+     * but that is an accident of order, not a property, and the next job added
+     * after it would inherit the problem silently.
+     *
+     * A Resend outage must cost the mail, not the request.
+     */
     public function handle(): void
+    {
+        try {
+            $this->send();
+        } catch (\Throwable $e) {
+            Log::warning('odac: proposal notification not sent (exception)', [
+                'id' => $this->proposalId,
+                'class' => $e::class,
+            ]);
+        }
+    }
+
+    private function send(): void
     {
         $key = (string) config('odac.proposals.resend_key');
         $to = self::recipients((string) config('odac.proposals.notify_to'));
