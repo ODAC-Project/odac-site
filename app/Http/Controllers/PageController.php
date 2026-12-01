@@ -138,6 +138,45 @@ class PageController extends Controller
         return $this->snapshotPage($request, fn () => Inertia::render('Help'));
     }
 
+    public function why(Request $request): Response
+    {
+        return $this->snapshotPage($request, fn () => Inertia::render('Why', [
+            'figures' => $this->figures(),
+        ]));
+    }
+
+    public function terms(Request $request): Response
+    {
+        return $this->legalPage($request, 'Legal/Terms');
+    }
+
+    public function privacy(Request $request): Response
+    {
+        return $this->legalPage($request, 'Legal/Privacy');
+    }
+
+    /**
+     * The two legal pages. While they are drafts they say so on screen and
+     * ask search engines not to index them.
+     */
+    private function legalPage(Request $request, string $component): Response
+    {
+        $legal = (array) config('odac.legal');
+        $response = $this->publicPage(Inertia::render($component, [
+            'legal' => [
+                'version' => (string) ($legal['version'] ?? ''),
+                'validated' => (bool) ($legal['validated'] ?? false),
+                'contact_url' => (string) ($legal['contact_url'] ?? '') ?: null,
+                'mozaik_url' => (string) config('odac.mozaik.base_url'),
+            ],
+        ])->toResponse($request));
+        if (! ($legal['validated'] ?? false)) {
+            $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        }
+
+        return $response;
+    }
+
     private function figures(): array
     {
         return ($this->stats)(OdacSnapshot::current());

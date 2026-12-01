@@ -57,4 +57,90 @@ return [
     // Where the "contribuer" button leads (v1: the contribution flow lives on
     // mozaiklabs.fr). Empty: the button is not shown.
     'contribute_url' => env('ODAC_CONTRIBUTE_URL', ''),
+
+    /*
+    | THE SWITCH of the contribution side: /proposer, /proposer/fiche and the
+    | Mozaik Labs sign-in. OFF by default, and it stays off whatever the
+    | environment says while `legal.validated` below is false. The texts
+    | (/conditions, /confidentialite, and the consent text on mozaiklabs.fr)
+    | were published in version 2026-12-01 when Bertrand opened the
+    | contribution, on Rémi's advice, without a lawyer's review (decision of
+    | 2026-12-01). While it is off those routes answer 404 and no page links
+    | to them.
+    */
+    'proposals_open' => (bool) env('ODAC_PROPOSALS_OPEN', false),
+
+    /*
+    | The terms and privacy pages. `validated` is set in CODE, not in the
+    | environment, on purpose: validating means changing the text, and the text
+    | lives in this repository, so the same reviewed commit carries both.
+    | `version` is the date the texts took effect; change it with the texts.
+    */
+    'legal' => [
+        'version' => '2026-12-01',
+        'validated' => true,
+        // Where a person exercises their rights: the public contact address
+        // of Mozaik Labs, the one its own privacy policy gives.
+        'contact_url' => env('ODAC_LEGAL_CONTACT_URL') ?: 'contact@mozaiklabs.fr',
+    ],
+
+    /*
+    | Sign-in with a Mozaik Labs account: OAuth 2.0 authorization code with
+    | PKCE against mozaiklabs.fr, decision of 2026-11-25. This site is a PUBLIC
+    | client (no secret to hold: PKCE proves it), registered on mozaiklabs.fr
+    | under `client_id` with exactly one return address,
+    | <APP_URL>/connexion/mozaiklabs/retour.
+    |
+    | What comes back is deliberately poor: GET /api/v1/odac/identity answers an
+    | opaque identifier made for ODAC alone (not the account number, no name, no
+    | address) and whether the person has accepted the current consent text.
+    | The consent is collected AND kept on mozaiklabs.fr; this site only reads
+    | the answer. The access token is used once and never stored.
+    */
+    'mozaik' => [
+        'base_url' => rtrim((string) env('ODAC_MOZAIK_URL', 'https://mozaiklabs.fr'), '/'),
+        'client_id' => env('ODAC_MOZAIK_CLIENT_ID', 'odac-site'),
+    ],
+
+    /*
+    | Where proposals go: a PULL REQUEST on the BDD, opened by the ODAC robot
+    | account, never by a person's account (decision of 2026-11-25: "the robot
+    | always creates the PRs"). Each proposal is one new file under `path` on
+    | its own branch; a curator turns it into a claim under database/.
+    |
+    | `github_token` is the robot's fine-grained token. Empty (the robot does
+    | not exist yet): nothing is sent to GitHub, the proposal stays in the
+    | site's queue (php artisan odac:proposals) and the curator gets the mail.
+    |   - branches in the BDD itself: Contents read/write + Pull requests
+    |     read/write on ODAC-Project/ODAC only;
+    |   - or, with `github_head_repo` set to the robot's fork: Contents on the
+    |     fork, Pull requests on the BDD. The robot then needs no write access
+    |     to the BDD at all, hence no way to merge.
+    */
+    'proposals' => [
+        'github_token' => env('ODAC_GITHUB_TOKEN', ''),
+        'github_repo' => env('ODAC_GITHUB_REPO', 'ODAC-Project/ODAC'),
+        'github_head_repo' => env('ODAC_GITHUB_HEAD_REPO', ''),
+        'github_base' => env('ODAC_GITHUB_BASE', 'main'),
+        'path' => 'proposals/site',
+
+        // Proposals are deleted from this site this many months after they
+        // were sent (OdacProposal::prunable, `model:prune` daily). Stated in
+        // /confidentialite: change both together.
+        'retention_months' => 12,
+
+        /*
+        | Notify the curator by mail, through Resend, as soon as a proposal is
+        | stored. An empty key or an empty recipient switches the mail off and
+        | the proposal simply stays in the queue: a missing secret must
+        | degrade, never fail a contribution the person has already made.
+        |
+        | Sender and recipient come from the environment only: this repository
+        | is public, no address is written in it. `notify_from` has to be on a
+        | domain verified in the Resend account.
+        */
+        'resend_key' => env('ODAC_RESEND_KEY', ''),
+        'notify_to' => env('ODAC_NOTIFY_TO', ''),
+        'notify_from' => env('ODAC_NOTIFY_FROM', ''),
+    ],
 ];
