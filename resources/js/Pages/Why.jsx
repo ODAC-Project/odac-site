@@ -20,27 +20,34 @@ export default function Why({ figures }) {
         <Layout title={t("why.title")}>
             <PageHeader title={t("why.title")} intro={t("why.intro")} />
 
-            <Card className="p-5 sm:p-6">
-                <CardTitle>{t("why.problem_title")}</CardTitle>
-                <p className="mt-2 text-sm leading-relaxed text-ink-300">
-                    {t("why.problem")}
-                </p>
-                <ul className="mt-4 grid gap-3 md:grid-cols-3">
-                    {[1, 2, 3].map((n) => (
-                        <li
-                            key={n}
-                            className="rounded-lg bg-ink-800 p-4 text-sm"
-                        >
-                            <p className="font-semibold text-ink-100">
-                                {t(`why.example_${n}_title`)}
-                            </p>
-                            <p className="mt-1 text-ink-300">
-                                {t(`why.example_${n}`)}
-                            </p>
-                        </li>
-                    ))}
-                </ul>
-            </Card>
+            {/* A HEADING, NOT A CARD. This block and "Three levels, three
+                uses" below are the two halves of the same argument - what goes
+                wrong, then what we do about it - and they were drawn
+                differently: this one boxed inside a Card, the other a plain
+                <h2>. The frame made it read as an aside rather than as the
+                first half. The three examples keep their own boxes, which is
+                where a box earns its place. */}
+            <h2 className="mb-3 text-lg font-semibold text-ink-100">
+                {t("why.problem_title")}
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-300">
+                {t("why.problem")}
+            </p>
+            <ul className="mt-4 grid gap-3 md:grid-cols-3">
+                {[1, 2, 3].map((n) => (
+                    <li
+                        key={n}
+                        className="rounded-lg bg-ink-800 p-4 text-sm"
+                    >
+                        <p className="font-semibold text-ink-100">
+                            {t(`why.example_${n}_title`)}
+                        </p>
+                        <p className="mt-1 text-ink-300">
+                            {t(`why.example_${n}`)}
+                        </p>
+                    </li>
+            ))}
+            </ul>
 
             <h2 className="mb-3 mt-8 text-lg font-semibold text-ink-100">
                 {t("why.levels_title")}
