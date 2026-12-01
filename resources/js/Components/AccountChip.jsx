@@ -34,6 +34,26 @@ export default function AccountChip({ compact = false }) {
     // personal and hand one visitor's state to the next. It is fetched after
     // the page instead, and the cached HTML stays the same for everyone.
     useEffect(() => {
+        // ON NE DEMANDE RIEN SANS SESSION, et c'est le point principal. Sans
+        // cela, chaque lecteur anonyme d'un registre public declenchait une
+        // requete qui lui posait un cookie de session - alors que
+        // /confidentialite promet que les pages de lecture n'en deposent
+        // aucun. Une page peut rester en cache partage et rompre cette
+        // promesse quand meme.
+        //
+        // Le temoin est XSRF-TOKEN et PAS le cookie de session, qui est
+        // HttpOnly et donc invisible d'ici. XSRF-TOKEN n'existe qu'avec une
+        // session, et une session ne s'ouvre qu'en se connectant.
+        //
+        // Le temoin est XSRF-TOKEN et PAS le cookie de session, qui est
+        // HttpOnly et donc invisible d'ici - l'y chercher aurait empeche
+        // quelqu'un de connecte de se deconnecter le jour ou la contribution
+        // ferme. XSRF-TOKEN n'existe qu'avec une session, et se lit.
+        if (!document.cookie.includes('XSRF-TOKEN')) {
+            setAccount({ signed_in: false, pseudonym: null });
+
+            return undefined;
+        }
         let vivant = true;
         fetch('/compte', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
             .then((r) => (r.ok ? r.json() : null))
@@ -119,9 +139,13 @@ export default function AccountChip({ compact = false }) {
                                 role="menuitem"
                                 onClick={() => {
                                     setOpen(false);
-                                    router.post('/deconnexion', {}, {
-                                        headers: { 'X-CSRF-TOKEN': account.token },
-                                    });
+                                    // D'ou l'on vient : /proposer rend 404
+                                    // des que la contribution est fermee.
+                                    router.post(
+                                        '/deconnexion',
+                                        { return: window.location.pathname + window.location.search },
+                                        { headers: { 'X-CSRF-TOKEN': account.token } },
+                                    );
                                 }}
                                 className="flex w-full items-center gap-2 rounded px-3 py-2 text-left text-sm text-ink-200 hover:bg-ink-800 hover:text-ink-100"
                             >

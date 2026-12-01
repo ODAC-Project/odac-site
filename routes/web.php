@@ -8,6 +8,7 @@ use App\Http\Controllers\Contribution\SheetProposalController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\MirrorController;
 use App\Http\Controllers\PageController;
+use App\Http\Middleware\AnonymousAccountState;
 use App\Http\Middleware\EnsureProposalsOpen;
 use App\Support\Odac\Pointer;
 use Illuminate\Support\Facades\Route;
@@ -50,9 +51,16 @@ Route::get('/confidentialite', [PageController::class, 'privacy'])->name('legal.
 // Et la deconnexion ne doit pas dependre de l'ouverture de la contribution :
 // quelqu'un de connecte le jour ou elle ferme doit pouvoir sortir.
 Route::middleware('contribution')->group(function () {
-    Route::get('/compte', [MozaikAuthController::class, 'state'])->name('account.state');
     Route::post('/deconnexion', [MozaikAuthController::class, 'logout'])->name('mozaik.logout');
 });
+
+// AnonymousAccountState PASSE AVANT le groupe, et c'est tout l'interet : il
+// repond a qui n'a pas de cookie de session sans jamais atteindre
+// StartSession. Sans lui, demander cet etat depuis chaque page deposait un
+// cookie chez tous les lecteurs anonymes.
+Route::get('/compte', [MozaikAuthController::class, 'state'])
+    ->middleware([AnonymousAccountState::class, 'contribution'])
+    ->name('account.state');
 
 Route::middleware([EnsureProposalsOpen::class, 'contribution'])->group(function () {
     Route::get('/proposer', [ProposalController::class, 'create'])->name('proposals.create');

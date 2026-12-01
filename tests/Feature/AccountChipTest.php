@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use App\Models\OdacProposal;
+use App\Http\Middleware\AnonymousAccountState;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 beforeEach(function () {
@@ -21,10 +22,15 @@ it('tells a stranger that nobody is signed in', function () {
 });
 
 it('names the pseudonym last published under, and never the identifier', function () {
+    // La garde anonyme est ecartee ici : elle a son propre test, plus bas, et
+    // c'est le CONTRAT DU CONTROLEUR qu'on verifie - ce qu'il dit d'une
+    // personne connectee, et ce qu'il tait. Simuler un cookie de session
+    // valide ne testerait que la plomberie de chiffrement.
     $r = $this->withSession([
         'mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'at' => time()],
         'odac_pseudonym' => 'un-pseudonyme',
-    ])->getJson('/compte')->assertSuccessful();
+    ])->withoutMiddleware(AnonymousAccountState::class)
+        ->getJson('/compte')->assertSuccessful();
 
     $r->assertJson(['signed_in' => true, 'pseudonym' => 'un-pseudonyme']);
     expect($r->json())->not->toHaveKey('sub')
@@ -32,7 +38,23 @@ it('names the pseudonym last published under, and never the identifier', functio
 });
 
 it('carries a CSRF token, because the pages the chip sits on have none', function () {
-    expect($this->getJson('/compte')->json('token'))->toBeString()->not->toBe('');
+    $r = $this->withSession(['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'at' => time()]])
+        ->withoutMiddleware(AnonymousAccountState::class)
+        ->getJson('/compte');
+    expect($r->json('token'))->toBeString()->not->toBe('');
+});
+
+it('opens no session for a stranger, and sets no cookie on them', function () {
+    // THE DEFECT THIS GUARDS. The chip asks for this on EVERY page. `/compte`
+    // sits behind StartSession and the controller calls csrf_token(), so every
+    // anonymous reader of a public registry was handed a session cookie and an
+    // XSRF-TOKEN, and the server opened a session per visit. The HTML stayed
+    // shareable - which is what I had checked - while /confidentialite
+    // promises in so many words that the reading pages set no cookie.
+    $r = $this->getJson('/compte')->assertSuccessful();
+
+    expect($r->headers->getCookies())->toBe([])
+        ->and($r->json())->toBe(['signed_in' => false, 'pseudonym' => null]);
 });
 
 it('lets someone sign out even once the contribution has closed', function () {

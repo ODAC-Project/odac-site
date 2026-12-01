@@ -60,19 +60,43 @@ export default function Propose({
     // l'onglet et a la session, pas a la machine. Et la case de licence n'est
     // PAS gardee - un consentement se redonne en conscience, il ne se restaure
     // pas d'un stockage.
+    // UN BROUILLON APPARTIENT A LA PAGE OU IL A ETE ECRIT. Restaurer a
+    // l'aveugle ecrasait `odac_id`, `kind` et `field`, qui viennent de
+    // l'adresse : une proposition ouverte pour l'appareil B, dans l'onglet ou
+    // trainait un brouillon pour A, serait partie viser A. La personne aurait
+    // vu le bon appareil en haut de page et envoye une correction sur un
+    // autre.
+    //
+    // On retient donc DE QUELLE PAGE vient le brouillon - la cible telle que
+    // l'adresse la donnait au chargement - et on ne restaure que si c'est la
+    // meme. Ce qui laisse intacts les choix faits par la personne elle-meme,
+    // que comparer les donnees aurait jetes.
     const BROUILLON = "odac:propose";
+    const cible = `${device?.odac_id ?? ""}|${initialKind}|${field ?? ""}`;
+    const vientDePartir = useRef(false);
     useEffect(() => {
         try {
             const brut = window.sessionStorage.getItem(BROUILLON);
-            if (brut) form.setData((d) => ({ ...d, ...JSON.parse(brut) }));
+            if (!brut) return;
+            const { _cible, ...contenu } = JSON.parse(brut);
+            if (_cible !== cible) return;
+            form.setData((d) => ({ ...d, ...contenu }));
         } catch (e) {
             // Un brouillon illisible n'est pas un brouillon.
         }
     }, []);
     useEffect(() => {
+        // Apres un envoi, `form.reset` rechange les donnees : sans ce drapeau
+        // l'effet reecrivait le brouillon juste efface, et un residu survivait
+        // a l'envoi.
+        if (vientDePartir.current) {
+            vientDePartir.current = false;
+
+            return;
+        }
         try {
             const { licence, ...garde } = form.data;
-            window.sessionStorage.setItem(BROUILLON, JSON.stringify(garde));
+            window.sessionStorage.setItem(BROUILLON, JSON.stringify({ ...garde, _cible: cible }));
         } catch (e) {
             // Stockage refuse (navigation privee, quota) : on ecrit sans filet,
             // ce qui est l'etat d'avant. Jamais une erreur a l'ecran pour ca.
@@ -118,6 +142,7 @@ export default function Propose({
             // component and `useForm` starts from its initial values again.
             preserveState: true,
             onSuccess: () => {
+                vientDePartir.current = true;
                 form.reset("message", "source_url", "device_name", "licence");
                 try {
                     window.sessionStorage.removeItem(BROUILLON);

@@ -123,19 +123,32 @@ export default function ProposeSheet({
     // date, puis jusqu'a douze champs et les plafonds par entree. Perdre cela
     // en allant se connecter coute un quart d'heure a quelqu'un qui venait
     // rendre service.
+    // Comme pour le formulaire en texte : un brouillon appartient a la page ou
+    // il a ete ecrit. Restaurer a l'aveugle ecrasait `odac_id`, qui vient de
+    // l'adresse, et une fiche ouverte pour l'appareil B aurait vise A.
     const BROUILLON = "odac:propose-fiche";
+    const cible = device?.odac_id ?? "";
+    const vientDePartir = useRef(false);
     useEffect(() => {
         try {
             const brut = window.sessionStorage.getItem(BROUILLON);
-            if (brut) form.setData((d) => ({ ...d, ...JSON.parse(brut) }));
+            if (!brut) return;
+            const { _cible, ...contenu } = JSON.parse(brut);
+            if (_cible !== cible) return;
+            form.setData((d) => ({ ...d, ...contenu }));
         } catch (e) {
             // Un brouillon illisible n'est pas un brouillon.
         }
     }, []);
     useEffect(() => {
+        if (vientDePartir.current) {
+            vientDePartir.current = false;
+
+            return;
+        }
         try {
             const { licence, ...garde } = form.data;
-            window.sessionStorage.setItem(BROUILLON, JSON.stringify(garde));
+            window.sessionStorage.setItem(BROUILLON, JSON.stringify({ ...garde, _cible: cible }));
         } catch (e) {
             // Stockage refuse : on ecrit sans filet, comme avant.
         }
@@ -174,6 +187,7 @@ export default function ProposeSheet({
             preserveScroll: true,
             preserveState: true,
             onSuccess: () => {
+                vientDePartir.current = true;
                 try {
                     window.sessionStorage.removeItem(BROUILLON);
                 } catch (e) {

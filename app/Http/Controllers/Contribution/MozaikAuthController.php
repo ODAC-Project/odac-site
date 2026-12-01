@@ -106,7 +106,10 @@ class MozaikAuthController extends Controller
         $request->session()->forget('mozaik_user');
         $request->session()->regenerate();
 
-        return redirect('/proposer');
+        // PAS vers /proposer : cette adresse rend 404 des que la contribution
+        // est fermee, et la pastille propose la sortie depuis n'importe quelle
+        // page. On revient d'ou l'on venait, et l'accueil sinon.
+        return redirect(self::safeReturn((string) $request->input('return', '/'), '/'));
     }
 
     /**
@@ -129,9 +132,9 @@ class MozaikAuthController extends Controller
     }
 
     /** Only a path on this site: never an open redirect. */
-    public static function safeReturn(string $return): string
+    public static function safeReturn(string $return, string $defaut = '/proposer'): string
     {
-        return preg_match('#^/(?!/)[^\s\\\\]*$#', $return) ? $return : '/proposer';
+        return preg_match('#^/(?!/)[^\s\\\\]*$#', $return) ? $return : $defaut;
     }
 
     private static function failed(string $return): RedirectResponse
