@@ -93,8 +93,21 @@ export default function Propose({
         // created - `'licence' => ['accepted']` refuses before the create - so
         // the person lost what they had written and had nothing to show for it.
         // A refusal the page can pronounce itself must never cost a round trip.
+        // ET LA PERSONNE DOIT LE VOIR. Mesure du 02/12 : un envoi a ete tente,
+        // rien n'est arrive en base et le journal du serveur n'a enregistre
+        // AUCUNE erreur - parce que la requete n'est jamais partie. Ce refus
+        // est prononce ici, et son seul signe etait une ligne de douze pixels
+        // sous une case a cocher, loin du bouton qu'on venait de presser. Vu
+        // de la personne : « j'ai clique et il ne s'est rien passe ».
+        //
+        // Un refus qu'on ne voit pas est une panne. La case est donc amenee
+        // sous les yeux et prend le focus, pour que ce qui manque se designe
+        // lui-meme.
         if (!d.licence) {
             form.setError("licence", "required");
+            const case_ = document.getElementById("odac-licence");
+            case_?.scrollIntoView({ behavior: "smooth", block: "center" });
+            case_?.focus({ preventScroll: true });
             return;
         }
         form.clearErrors("licence");
@@ -319,6 +332,7 @@ export default function Propose({
                                 <label className="flex items-start gap-2 text-sm text-ink-300">
                                     <input
                                         type="checkbox"
+                                        id="odac-licence"
                                         checked={d.licence}
                                         onChange={(e) =>
                                             form.setData(
