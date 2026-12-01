@@ -111,7 +111,7 @@ class NotifyCuratorOfProposal implements ShouldQueue
     public static function body(OdacProposal $p): string
     {
         $l = [];
-        $l[] = "Une proposition est arrivee sur odac.tune.audio, signee {$p->publicAuthor()} (compte Mozaik Labs).";
+        $l[] = "Une proposition est arrivée sur odac.tune.audio, signée {$p->publicAuthor()} (compte Mozaik Labs).";
         $l[] = '';
         $l[] = 'Genre      : '.$p->kind;
         if ($p->odac_id) {
@@ -126,13 +126,13 @@ class NotifyCuratorOfProposal implements ShouldQueue
         if ($p->source_url) {
             $l[] = 'Source     : '.$p->source_url;
         }
-        $l[] = 'Licence    : acceptee le '.$p->licence_agreed_at->toDateString().' (CC BY-SA 4.0 pour les donnees)';
+        $l[] = 'Licence    : acceptée le '.$p->licence_agreed_at->toDateString().' (CC BY-SA 4.0 pour les données)';
 
-        // Le lien que Remi a demande : ce qu'il y a a valider, quand ca existe.
+        // Le lien que Rémi a demandé : ce qu'il y a à valider, quand ça existe.
         if ($p->github_pr_url) {
-            $l[] = 'A valider  : '.$p->github_pr_url;
+            $l[] = 'À valider  : '.$p->github_pr_url;
         } else {
-            $l[] = 'A valider  : aucune PR pour l\'instant (pas de jeton du robot, ou GitHub a refuse) - la proposition attend dans la file du site.';
+            $l[] = 'À valider  : aucune PR pour l\'instant (pas de jeton du robot, ou GitHub a refusé) : la proposition attend dans la file du site.';
             $l[] = '             (php artisan odac:proposals, ou la console du curateur)';
         }
 
@@ -146,14 +146,14 @@ class NotifyCuratorOfProposal implements ShouldQueue
 
         if (trim((string) $p->message) !== '') {
             $l[] = '';
-            $l[] = '--- Ce que le contributeur ecrit ---';
+            $l[] = '--- Ce que le contributeur écrit ---';
             foreach (preg_split('/\R/', $p->message) as $ligne) {
                 $l[] = '  '.$ligne;
             }
         }
 
         $l[] = '';
-        $l[] = 'Rien n\'est entre dans le depot : une proposition se transforme en fiche ou en preuve';
+        $l[] = 'Rien n\'est entré dans le dépôt : une proposition se transforme en fiche ou en preuve';
         $l[] = 'par un curateur, avec sa source, et c\'est la CI qui la valide ensuite.';
 
         return implode("\n", $l);
