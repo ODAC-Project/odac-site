@@ -213,7 +213,7 @@ quoi que dise `ODAC_PROPOSALS_OPEN` : ce drapeau est écrit dans le code, et ne
 passe à `true` que dans la PR qui porte les textes validés par le juriste
 (`resources/js/Pages/Legal/`, et le texte du consentement sur mozaiklabs.fr).
 
-- **`SESSION_DRIVER=file`** dans `/opt/odac/.env` **avant** le déploiement qui
+- **`SESSION_DRIVER=file`** dans le `.env` du serveur **avant** le déploiement qui
   apporte la contribution. Avec `array`, la session ne survit pas à la requête :
   la connexion échoue et chaque envoi finit en 419. Seules les routes de
   contribution ont une session ; les pages de lecture restent sans cookie.
