@@ -10,6 +10,7 @@ use App\Models\OdacAlias;
 use App\Models\OdacDevice;
 use App\Models\OdacSnapshot;
 use App\Support\Odac\Completeness;
+use App\Support\Odac\Query;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,14 +32,14 @@ class DeviceController extends Controller
             [$level, $identified] = ['', '1'];
         }
         $filters = [
-            'q' => mb_substr(trim((string) $request->query('q', '')), 0, 100),
-            'brand' => (string) $request->query('brand', ''),
-            'kind' => in_array($request->query('kind'), self::KINDS, true) ? (string) $request->query('kind') : '',
+            'q' => mb_substr(trim(Query::string($request->query('q'))), 0, 100),
+            'brand' => Query::string($request->query('brand')),
+            'kind' => in_array($request->query('kind'), self::KINDS, true) ? Query::string($request->query('kind')) : '',
             'contested' => $request->boolean('contested'),
             'doubt' => $request->boolean('doubt'),
             'level' => is_string($level) && preg_match('/^[23]$/', $level) ? $level : '',
             'identified' => in_array($identified, ['0', '1'], true) ? $identified : '',
-            'family' => mb_substr((string) $request->query('family', ''), 0, 60),
+            'family' => mb_substr(Query::string($request->query('family')), 0, 60),
         ];
 
         return $this->snapshotPage($request, function () use ($filters) {
