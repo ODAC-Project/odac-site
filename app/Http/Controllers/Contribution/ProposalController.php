@@ -86,6 +86,11 @@ class ProposalController extends Controller
             'consent_version' => $user['consent_version'] ?? null,
             'licence_agreed_at' => now(),
         ]);
+        // Retenu pour la pastille de compte, et pour rien d'autre : la
+        // session ne porte que l'identifiant opaque, donc sans cela le site
+        // n'a aucun nom a afficher a quelqu'un qui vient de contribuer.
+        $request->session()->put('odac_pseudonym', $proposal->author_pseudonym);
+
         // L'ORDRE COMPTE, et il est tenu par le pilote `sync` : les deux
         // travaux sont enregistres apres la reponse et joues dans cet ordre,
         // donc la PR du robot existe quand le courriel est redige et le

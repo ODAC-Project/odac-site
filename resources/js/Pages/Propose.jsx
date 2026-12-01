@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Link, useForm, usePage } from "@inertiajs/react";
+import { useEffect, useRef } from "react";
 import Icon from "../Components/Icon";
 import Layout from "../Components/Layout";
 import { Card, CardTitle, PageHeader } from "../Components/ui";
@@ -39,6 +40,50 @@ export default function Propose({
     // one (docs/CONTRIBUTING.md). Never an issue: proposals arrive as PRs.
     const contributing = `${app.github_url}/blob/main/docs/CONTRIBUTING.md`;
 
+    // LE MESSAGE DE CONFIRMATION EXISTAIT, PERSONNE NE LE VOYAIT. Il est rendu
+    // tout en haut, sous le titre ; le bouton d'envoi est deux cents lignes
+    // plus bas. Avec `preserveScroll`, qui est la pour ne pas perdre sa place
+    // quand une erreur revient, on reste exactement sur le bouton : le message
+    // s'affiche hors de l'ecran pendant que le formulaire se vide sous les
+    // yeux. Ce qu'on voit alors, c'est « rien ne s'est passe et j'ai perdu ce
+    // que j'avais ecrit ».
+    //
+    // Sur `sent` plutot que dans `onSuccess` : le message n'existe dans le DOM
+    // qu'une fois les nouvelles proprietes rendues, et `onSuccess` part avant.
+    // CE QUI A ETE TAPE SURVIT A LA CONNEXION. Se connecter quitte le site
+    // pour l'autorisation : la page est detruite, et avec elle tout ce que la
+    // personne avait ecrit. Elle revient devant un formulaire vide, apres avoir
+    // fait exactement ce qu'on lui demandait de faire. Rien dans Inertia ne
+    // peut sauver cela, parce que ce n'est pas une navigation d'Inertia.
+    //
+    // `sessionStorage` et pas `localStorage` : un brouillon appartient a
+    // l'onglet et a la session, pas a la machine. Et la case de licence n'est
+    // PAS gardee - un consentement se redonne en conscience, il ne se restaure
+    // pas d'un stockage.
+    const BROUILLON = "odac:propose";
+    useEffect(() => {
+        try {
+            const brut = window.sessionStorage.getItem(BROUILLON);
+            if (brut) form.setData((d) => ({ ...d, ...JSON.parse(brut) }));
+        } catch (e) {
+            // Un brouillon illisible n'est pas un brouillon.
+        }
+    }, []);
+    useEffect(() => {
+        try {
+            const { licence, ...garde } = form.data;
+            window.sessionStorage.setItem(BROUILLON, JSON.stringify(garde));
+        } catch (e) {
+            // Stockage refuse (navigation privee, quota) : on ecrit sans filet,
+            // ce qui est l'etat d'avant. Jamais une erreur a l'ecran pour ca.
+        }
+    }, [form.data]);
+
+    const sentRef = useRef(null);
+    useEffect(() => {
+        if (sent) sentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, [sent]);
+
     const submit = (e) => {
         e.preventDefault();
         // THE LICENCE BOX IS CHECKED HERE, BEFORE ANYTHING LEAVES. Measured on
@@ -59,8 +104,14 @@ export default function Propose({
             // anticipate: without it the validation redirect remounts the
             // component and `useForm` starts from its initial values again.
             preserveState: true,
-            onSuccess: () =>
-                form.reset("message", "source_url", "device_name", "licence"),
+            onSuccess: () => {
+                form.reset("message", "source_url", "device_name", "licence");
+                try {
+                    window.sessionStorage.removeItem(BROUILLON);
+                } catch (e) {
+                    // rien a faire : le brouillon mourra avec l'onglet
+                }
+            },
         });
     };
 
@@ -70,6 +121,7 @@ export default function Propose({
 
             {sent && (
                 <p
+                    ref={sentRef}
                     className="mb-4 flex items-start gap-2 rounded-xl bg-accent-400/10 p-4 text-sm text-accent-200 ring-1 ring-inset ring-accent-400/30"
                     role="status"
                 >
@@ -368,16 +420,6 @@ export default function Propose({
                             ))}
                         </ul>
                     </Card>
-                    {user && (
-                        <Link
-                            as="button"
-                            method="post"
-                            href="/deconnexion"
-                            className="text-xs text-ink-400 underline"
-                        >
-                            {t("propose.signout")}
-                        </Link>
-                    )}
                 </div>
             </div>
         </Layout>

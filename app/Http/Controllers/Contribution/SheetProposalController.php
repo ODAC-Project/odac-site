@@ -125,6 +125,11 @@ class SheetProposalController extends Controller
             'licence_agreed_at' => now(),
         ]);
 
+        // Retenu pour la pastille de compte, et pour rien d'autre : la
+        // session ne porte que l'identifiant opaque, donc sans cela le site
+        // n'a aucun nom a afficher a quelqu'un qui vient de contribuer.
+        $request->session()->put('odac_pseudonym', $proposal->author_pseudonym);
+
         // Meme ordre que pour une proposition en texte : relayer, puis prevenir.
         OpenProposalPullRequest::dispatch($proposal->id)->afterResponse();
         NotifyCuratorOfProposal::dispatch($proposal->id)->afterResponse();

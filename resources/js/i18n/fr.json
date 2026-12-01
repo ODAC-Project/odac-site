@@ -24,6 +24,13 @@
         "why": "Pourquoi ODAC",
         "propose": "Contribuer"
     },
+    "account": {
+        "signin": "Se connecter",
+        "signout": "Se déconnecter",
+        "anonymous": "anonymous",
+        "menu": "Votre compte Tune Audio",
+        "signed_in_as": "Connecté en tant que"
+    },
     "footer": {
         "licence": "Données ODAC, CC BY-SA 4.0",
         "updated": "Mis à jour le {date}",
@@ -74,7 +81,7 @@
         "about_1": "Ce qu’un DAC accepte réellement (fréquences, DSD natif ou DoP, ce que chaque entrée laisse passer) se trouve aujourd’hui éparpillé entre des fiches de fabricants, des manuels, des forums et des mesures. Les logiciels de lecture comme les auditeurs doivent souvent deviner. ODAC rassemble ces faits en un seul endroit, lisible par tout le monde et par les logiciels.",
         "about_2": "Chaque fait porte sa preuve : la source qui l’établit, citée et datée. Quand deux sources se contredisent, les deux valeurs restent visibles avec leur poids. Quand personne ne sait encore, la question est posée en clair au lieu d’une case vide.",
         "about_3": "Une fiche se juge sur deux mesures distinctes. L’identification dit si un lecteur peut reconnaître l’appareil, par son identité USB ou par une correspondance établie par une personne. La complétude dit ce qu’on en sait : le niveau 2, ce qu’il accepte, le niveau 3, ce qu’il fait à l’intérieur. Chacune dit ce que la contribution suivante permettrait de décider.",
-        "about_4": "Comme Wikipédia ou MusicBrainz, ODAC est un bien commun : les données sont sous licence CC BY-SA 4.0 et le code sous Apache 2.0. Le projet est porté par Mozaiklabs, avec la communauté, et reste ouvert à toute contribution sourcée."
+        "about_4": "Comme Wikipédia ou MusicBrainz, ODAC est un bien commun : les données sont sous licence CC BY-SA 4.0 et le code sous Apache 2.0. Le projet est porté par Tune Audio, avec la communauté, et reste ouvert à toute contribution sourcée."
     },
     "kinds": {
         "dac": "Convertisseur (DAC)",
@@ -491,10 +498,9 @@
         "licence": "J’accepte que ma contribution soit publiée sous licence CC BY-SA 4.0 et je confirme qu’elle ne recopie pas un texte protégé au-delà de courts extraits cités.",
         "licence_needed": "L’accord sur la licence est nécessaire.",
         "send": "Envoyer la proposition",
-        "signout": "Se déconnecter",
-        "need_account": "Pour envoyer une proposition depuis ce site, connectez-vous avec votre compte Mozaik Labs : le consentement s’y donne et s’y conserve. Vous préférez GitHub ? Ouvrez vous-même une pull request en suivant le guide de contribution.",
-        "signin": "Se connecter avec Mozaik Labs",
-        "signin_failed": "La connexion Mozaik Labs n’a pas abouti. Réessayez.",
+        "need_account": "Pour envoyer une proposition depuis ce site, connectez-vous avec votre compte Tune Audio : le consentement s’y donne et s’y conserve. Vous préférez GitHub ? Ouvrez vous-même une pull request en suivant le guide de contribution.",
+        "signin": "Se connecter avec Tune Audio",
+        "signin_failed": "La connexion Tune Audio n’a pas abouti. Réessayez.",
         "sent": "Merci, votre proposition est enregistrée. Un curateur la lira et la transformera en fiche ou en preuve sourcée.",
         "after_title": "Ce qui se passe ensuite",
         "after_1": "Votre proposition est enregistrée et transmise aux curateurs d’ODAC. Une fois relue et acceptée, elle est publiée dans la base ouverte sur GitHub, sous votre pseudonyme ou « anonymous ».",
@@ -505,9 +511,9 @@
         "good_2": "Une source que tout le monde peut lire, de préférence celle du fabricant.",
         "good_3": "Ce que la source dit, pas ce qu’on en déduit.",
         "pseudonym_ph": "anonymous",
-        "signed_in": "Connecté avec votre compte Mozaik Labs. Ce site ne reçoit ni votre nom ni votre adresse.",
+        "signed_in": "Connecté avec votre compte Tune Audio. Ce site ne reçoit ni votre nom ni votre adresse.",
         "via_pr": "Contribuer par une pull request",
-        "consent_missing": "Le consentement n’a pas été donné sur mozaiklabs.fr : sans lui, aucune proposition ne peut partir. Vous pouvez recommencer à tout moment.",
+        "consent_missing": "Le consentement n’a pas été donné : sans lui, aucune proposition ne peut partir. Vous pouvez recommencer à tout moment.",
         "legal_links_before": "Avant d’envoyer, lisez :"
     }
 }

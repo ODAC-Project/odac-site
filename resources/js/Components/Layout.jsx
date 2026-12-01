@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Head, Link, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
-import { switchLocale, useT } from '../i18n';
+import { useT } from '../i18n';
+import AccountChip from './AccountChip';
 import Icon from './Icon';
 
 // ONE contribution entry, not two. The bar carried both `/contribute` (the
@@ -49,7 +50,7 @@ function isActive(url, href) {
 function Sidebar({ onNavigate }) {
     const page = usePage();
     const { url } = page;
-    const { app, snapshot, locale, locales } = page.props;
+    const { app, snapshot } = page.props;
     const { t, date } = useT();
 
     return (
@@ -90,27 +91,12 @@ function Sidebar({ onNavigate }) {
                 </ul>
             </nav>
 
+            {/* THE LANGUAGE SWITCH LEFT THIS COLUMN. It sat here, under the
+                navigation, at the bottom of the left edge: someone reading in
+                the wrong language had no reason to look there, and most never
+                found it. It now sits beside the account, top right, where both
+                are looked for. */}
             <div className="space-y-1 border-t border-ink-700/70 px-3 py-3">
-                <div className="flex items-center gap-3 px-3 py-1.5 text-sm text-ink-300">
-                    <Icon name="language" className="h-[18px] w-[18px] shrink-0" />
-                    <span className="sr-only">{t('nav.language')}</span>
-                    <div className="flex rounded-md bg-ink-800 p-0.5" role="group" aria-label={t('nav.language')}>
-                        {locales.map((code) => (
-                            <button
-                                key={code}
-                                type="button"
-                                lang={code}
-                                aria-pressed={code === locale}
-                                onClick={() => code !== locale && switchLocale(code)}
-                                className={`rounded px-2.5 py-0.5 text-xs font-semibold uppercase ${
-                                    code === locale ? 'bg-accent-400 text-ink-950' : 'text-ink-300 hover:text-ink-100'
-                                }`}
-                            >
-                                {code}
-                            </button>
-                        ))}
-                    </div>
-                </div>
                 <a
                     href={app.github_url}
                     className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-300 hover:bg-ink-800 hover:text-ink-100"
@@ -169,6 +155,8 @@ export default function Layout({ title, children, wide = false }) {
                     <Wordmark className="text-xl" />
                     <span className="text-xs text-ink-400">{t('brand.tagline')}</span>
                 </Link>
+                <div className="flex items-center gap-1">
+                    <AccountChip compact />
                 <button
                     type="button"
                     onClick={() => setOpen(true)}
@@ -179,6 +167,7 @@ export default function Layout({ title, children, wide = false }) {
                 >
                     <Icon name="menu" />
                 </button>
+                </div>
             </header>
 
             {open && (
@@ -199,6 +188,12 @@ export default function Layout({ title, children, wide = false }) {
             )}
 
             <div className="min-[900px]:pl-60">
+                {/* The top bar this site did not have. It holds the account and
+                    the language, right-aligned, and nothing else: a bar that
+                    starts collecting things becomes a second navigation. */}
+                <div className="hidden justify-end px-4 pt-4 sm:px-6 lg:px-8 min-[900px]:flex">
+                    <AccountChip />
+                </div>
                 <main className={`mx-auto px-4 py-6 sm:px-6 lg:px-8 lg:py-8 ${wide ? 'max-w-[1400px]' : 'max-w-6xl'}`}>
                     {!snapshot && (
                         <p className="mb-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">{t('common.no_snapshot')}</p>
