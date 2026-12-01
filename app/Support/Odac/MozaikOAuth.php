@@ -44,10 +44,27 @@ final class MozaikOAuth
         ]);
     }
 
-    /** Where mozaiklabs.fr shows the consent text and records the answer. */
+    /**
+     * Where mozaiklabs.fr shows the consent text and records the answer.
+     *
+     * `lang` TRAVELS WITH THE RETURN ADDRESS. Without it the consent page falls
+     * back to its own locale, so someone reading odac.tune.audio in English -
+     * by the FR/EN button, by the `odac_lang` cookie, or by Accept-Language -
+     * was handed a consent text in the other language and asked to agree to it.
+     * Agreeing to a text one cannot read is not consent. The texts exist on
+     * both sides (`lang/fr/odac.php` and `lang/en/odac.php`); only the choice
+     * was being dropped on the way over.
+     *
+     * It is a REQUEST, not a guarantee: mozaiklabs.fr has to honour `?lang`.
+     * Sending it costs nothing if it does not, and the day it does, nothing
+     * here needs to change.
+     */
     public static function consentUrl(string $return): string
     {
-        return self::baseUrl().'/odac/consentement?'.http_build_query(['return' => $return]);
+        return self::baseUrl().'/odac/consentement?'.http_build_query([
+            'return' => $return,
+            'lang' => app()->getLocale(),
+        ]);
     }
 
     /** The code for an access token. Null on any refusal: the caller says "try again". */

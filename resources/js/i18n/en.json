@@ -22,7 +22,7 @@
         "github": "GitHub",
         "main": "Main navigation",
         "why": "Why ODAC",
-        "propose": "Propose"
+        "propose": "Contribute"
     },
     "footer": {
         "licence": "ODAC data, CC BY-SA 4.0",
@@ -31,7 +31,8 @@
         "snapshot": "Snapshot {version}, fingerprint {fingerprint}",
         "pointer": "latest.json",
         "terms": "Terms",
-        "privacy": "Privacy"
+        "privacy": "Privacy",
+        "tune": "A Tune Audio project"
     },
     "common": {
         "devices_n": {

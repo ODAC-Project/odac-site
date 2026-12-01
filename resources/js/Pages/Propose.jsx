@@ -41,8 +41,24 @@ export default function Propose({
 
     const submit = (e) => {
         e.preventDefault();
+        // THE LICENCE BOX IS CHECKED HERE, BEFORE ANYTHING LEAVES. Measured on
+        // 2026-12-01 in Chrome, signed in, three fields filled, box unticked:
+        // POST /proposer answered 302, the browser followed it to GET
+        // /proposer, and the three fields came back EMPTY. No proposal was
+        // created - `'licence' => ['accepted']` refuses before the create - so
+        // the person lost what they had written and had nothing to show for it.
+        // A refusal the page can pronounce itself must never cost a round trip.
+        if (!d.licence) {
+            form.setError("licence", "required");
+            return;
+        }
+        form.clearErrors("licence");
         form.post("/proposer", {
             preserveScroll: true,
+            // And for every OTHER server-side refusal, which this page cannot
+            // anticipate: without it the validation redirect remounts the
+            // component and `useForm` starts from its initial values again.
+            preserveState: true,
             onSuccess: () =>
                 form.reset("message", "source_url", "device_name", "licence"),
         });
@@ -203,8 +219,15 @@ export default function Propose({
                             <span className="block text-xs text-ink-400">
                                 {t("propose.source_hint")}
                             </span>
+                            {/* `type="text"`, not `type="url"`: the browser
+                                refuses `exemple.com/fiche` on its own, before
+                                anything reaches us, and the person is told
+                                nothing useful. The scheme is added for them on
+                                the way in (ProposalController). `inputMode`
+                                keeps the right keyboard on a phone. */}
                             <input
-                                type="url"
+                                type="text"
+                                inputMode="url"
                                 value={d.source_url}
                                 onChange={(e) =>
                                     form.setData("source_url", e.target.value)
@@ -287,18 +310,6 @@ export default function Propose({
                                     >
                                         {t("propose.signin")}
                                     </a>
-                                    <a
-                                        href={contributing}
-                                        rel="noopener"
-                                        target="_blank"
-                                        className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-4 py-2 text-ink-200 hover:border-accent-400/60 hover:text-accent-300"
-                                    >
-                                        <Icon
-                                            name="github"
-                                            className="h-4 w-4"
-                                        />
-                                        {t("propose.via_pr")}
-                                    </a>
                                 </div>
                                 <p className="mt-2 text-xs text-ink-400">
                                     {t("propose.legal_links_before")}{" "}
@@ -312,6 +323,25 @@ export default function Propose({
                                 </p>
                             </div>
                         )}
+
+                        {/* OUT OF THE TERNARY, on purpose. This link lived in
+                            the `not signed in` branch only, so the moment
+                            someone signed in the GitHub way stopped being
+                            offered - exactly when they are most likely to want
+                            it for a change too large for this form. Opening a
+                            pull request oneself needs no account here and is
+                            the path docs/CONTRIBUTING.md describes. */}
+                        <p className="border-t border-ink-700/60 pt-3 text-xs text-ink-400">
+                            <a
+                                href={contributing}
+                                rel="noopener"
+                                target="_blank"
+                                className="inline-flex items-center gap-1.5 underline hover:text-accent-300"
+                            >
+                                <Icon name="github" className="h-3.5 w-3.5" />
+                                {t("propose.via_pr")}
+                            </a>
+                        </p>
                     </form>
                 </Card>
 
