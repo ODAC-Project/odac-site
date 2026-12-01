@@ -30,8 +30,8 @@
         "quotes": "Les citations restent la propriété de leurs auteurs et ne sont reproduites qu’à titre de preuve.",
         "snapshot": "Instantané {version}, empreinte {fingerprint}",
         "pointer": "latest.json",
-        "terms": "Conditions (brouillon)",
-        "privacy": "Confidentialité (brouillon)"
+        "terms": "Conditions",
+        "privacy": "Confidentialité"
     },
     "common": {
         "devices_n": {

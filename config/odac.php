@@ -61,25 +61,27 @@ return [
     /*
     | THE SWITCH of the contribution side: /proposer, /proposer/fiche and the
     | Mozaik Labs sign-in. OFF by default, and it stays off whatever the
-    | environment says until `legal.validated` below is true: the consent text
-    | shown on mozaiklabs.fr and the two pages /conditions and /confidentialite
-    | have to be validated by a lawyer first (decision of 2026-11-25). While it
-    | is off those routes answer 404 and no page links to them.
+    | environment says while `legal.validated` below is false. The texts
+    | (/conditions, /confidentialite, and the consent text on mozaiklabs.fr)
+    | were published in version 2026-12-01 when Bertrand opened the
+    | contribution, on Rémi's advice, without a lawyer's review (decision of
+    | 2026-12-01). While it is off those routes answer 404 and no page links
+    | to them.
     */
     'proposals_open' => (bool) env('ODAC_PROPOSALS_OPEN', false),
 
     /*
     | The terms and privacy pages. `validated` is set in CODE, not in the
     | environment, on purpose: validating means changing the text, and the text
-    | lives in this repository, so the same reviewed commit carries both. Until
-    | then both pages say they are a draft and ask not to be indexed.
+    | lives in this repository, so the same reviewed commit carries both.
+    | `version` is the date the texts took effect; change it with the texts.
     */
     'legal' => [
-        'version' => '2026-12-01-brouillon',
-        'validated' => false,
-        // Where a person exercises their rights (a contact page, never an
-        // address written here: this repository is public).
-        'contact_url' => env('ODAC_LEGAL_CONTACT_URL', ''),
+        'version' => '2026-12-01',
+        'validated' => true,
+        // Where a person exercises their rights: the public contact address
+        // of Mozaik Labs, the one its own privacy policy gives.
+        'contact_url' => env('ODAC_LEGAL_CONTACT_URL') ?: 'contact@mozaiklabs.fr',
     ],
 
     /*
@@ -121,6 +123,11 @@ return [
         'github_head_repo' => env('ODAC_GITHUB_HEAD_REPO', ''),
         'github_base' => env('ODAC_GITHUB_BASE', 'main'),
         'path' => 'proposals/site',
+
+        // Proposals are deleted from this site this many months after they
+        // were sent (OdacProposal::prunable, `model:prune` daily). Stated in
+        // /confidentialite: change both together.
+        'retention_months' => 12,
 
         /*
         | Notify the curator by mail, through Resend, as soon as a proposal is

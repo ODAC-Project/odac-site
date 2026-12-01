@@ -361,6 +361,35 @@ it('keeps the reading pages free of session and cookies', function () {
     }
 });
 
+it('serves the validated terms and privacy pages, indexable, with their version and a real contact', function (string $url, string $component) {
+    $response = $this->get($url)->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->component($component)
+            ->where('legal.validated', true)
+            ->where('legal.version', '2026-12-01')
+            ->where('legal.contact_url', 'contact@mozaiklabs.fr'));
+    expect($response->headers->has('X-Robots-Tag'))->toBeFalse();
+})->with([['/conditions', 'Legal/Terms'], ['/confidentialite', 'Legal/Privacy']]);
+
+it('keeps no placeholder in the legal texts', function (string $file) {
+    $text = file_get_contents(resource_path("js/Pages/Legal/{$file}.jsx"));
+    expect($text)->not->toMatch('/\\[(?:à |to be |À |For the )/u')
+        ->and($text)->not->toContain('BROUILLON')
+        ->and($text)->not->toContain('DRAFT');
+})->with(['Terms', 'Privacy']);
+
+function odac_proposal_row(array $override = []): array
+{
+    return $override + ['kind' => 'comment', 'message' => 'm', 'author_id' => 'odac_x', 'licence_agreed_at' => now()];
+}
+
+it('deletes proposals once the retention period is over', function () {
+    $old = OdacProposal::query()->create(odac_proposal_row(['created_at' => now()->subMonths(12)->subDay()]));
+    $recent = OdacProposal::query()->create(odac_proposal_row(['created_at' => now()->subMonths(11)]));
+    $this->artisan('model:prune', ['--model' => [OdacProposal::class]])->assertSuccessful();
+    expect(OdacProposal::query()->find($old->id))->toBeNull()
+        ->and(OdacProposal::query()->find($recent->id))->not->toBeNull();
+});
+
 it('serves the terms and privacy pages as drafts, not indexed', function (string $url, string $component) {
     config(['odac.legal.validated' => false]);
     $this->get($url)->assertOk()

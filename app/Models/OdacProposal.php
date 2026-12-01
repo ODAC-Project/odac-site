@@ -5,10 +5,14 @@
 namespace App\Models;
 
 use App\Support\Odac\Contribution;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\MassPrunable;
 use Illuminate\Database\Eloquent\Model;
 
 class OdacProposal extends Model
 {
+    use MassPrunable;
+
     public const KINDS = ['new_device', 'change', 'comment'];
 
     /**
@@ -25,6 +29,16 @@ class OdacProposal extends Model
     ];
 
     protected $guarded = ['id'];
+
+    /**
+     * Deleted from this site `odac.proposals.retention_months` after they were
+     * sent, whatever their status: by then a proposal has become a public pull
+     * request or has been dropped. /confidentialite says so.
+     */
+    public function prunable(): Builder
+    {
+        return static::query()->where('created_at', '<', now()->subMonths((int) config('odac.proposals.retention_months', 12)));
+    }
 
     protected function casts(): array
     {

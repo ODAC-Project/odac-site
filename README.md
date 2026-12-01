@@ -204,14 +204,20 @@ La base SQLite et les artefacts vivent dans des volumes (`odac-db`,
 | `ODAC_GITHUB_TOKEN` | jeton à grain fin du **compte robot** d'ODAC ; vide = rien ne part sur GitHub |
 | `ODAC_GITHUB_HEAD_REPO` | facultatif : la bifurcation du robot, s'il ouvre ses PR depuis elle |
 | `ODAC_RESEND_KEY`, `ODAC_NOTIFY_FROM`, `ODAC_NOTIFY_TO` | courriel au curateur ; l'un des trois vide = aucun courriel |
-| `ODAC_LEGAL_CONTACT_URL` | page de contact citée par `/conditions` et `/confidentialite` |
+| `ODAC_LEGAL_CONTACT_URL` | contact cité par `/conditions` et `/confidentialite` ; vide : contact@mozaiklabs.fr |
 
 ### 2 bis. Contribution (/proposer)
 
 Fermée par défaut, et fermée tant que `config('odac.legal.validated')` est faux,
-quoi que dise `ODAC_PROPOSALS_OPEN` : ce drapeau est écrit dans le code, et ne
-passe à `true` que dans la PR qui porte les textes validés par le juriste
-(`resources/js/Pages/Legal/`, et le texte du consentement sur mozaiklabs.fr).
+quoi que dise `ODAC_PROPOSALS_OPEN` : ce drapeau est écrit dans le code, avec la
+version des textes (`config('odac.legal.version')`). Il est passé à `true` le
+01/12/2026 avec les textes en version 2026-12-01 (`resources/js/Pages/Legal/`,
+et le texte du consentement sur mozaiklabs.fr), sur décision de Bertrand, sans
+relecture de juriste. Toute modification d'un texte change sa version.
+
+- **Conservation** : une proposition est effacée de ce site 12 mois après son
+  envoi (`model:prune`, chaque jour, par le planificateur) ; la durée est
+  dans `config('odac.proposals.retention_months')` et dans `/confidentialite`.
 
 - **`SESSION_DRIVER=file`** dans le `.env` du serveur **avant** le déploiement qui
   apporte la contribution. Avec `array`, la session ne survit pas à la requête :

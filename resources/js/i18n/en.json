@@ -30,8 +30,8 @@
         "quotes": "Quotations remain the property of their authors and are reproduced as evidence only.",
         "snapshot": "Snapshot {version}, fingerprint {fingerprint}",
         "pointer": "latest.json",
-        "terms": "Terms (draft)",
-        "privacy": "Privacy (draft)"
+        "terms": "Terms",
+        "privacy": "Privacy"
     },
     "common": {
         "devices_n": {

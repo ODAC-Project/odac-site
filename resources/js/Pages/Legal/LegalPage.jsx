@@ -4,30 +4,20 @@ import Layout from '../../Components/Layout';
 import { Card, CardTitle, PageHeader } from '../../Components/ui';
 
 /**
- * The frame of the two legal pages. While `legal.validated` is false (config
- * odac.legal, set in code), the page opens on a banner saying it is a draft
- * with no contractual value, and the server sends `X-Robots-Tag: noindex`.
- * A `[à préciser]` / `[to be specified]` in the text marks what the lawyer
- * or the publisher still has to fill in.
+ * The frame of the two legal pages: title, sections, and the version of the
+ * text (config odac.legal.version, set in code). While `legal.validated` is
+ * false the server still sends `X-Robots-Tag: noindex`.
  */
 export default function LegalPage({ texts, legal }) {
     const { locale } = usePage().props;
     const text = texts[locale] ?? texts.fr;
     const fill = (s) =>
         s
-            .replaceAll('{contact}', legal.contact_url ?? text.unspecified)
+            .replaceAll('{contact}', legal.contact_url)
             .replaceAll('{mozaik}', legal.mozaik_url);
 
     return (
         <Layout title={text.title}>
-            {!legal.validated && (
-                <p
-                    className="mb-4 rounded-xl bg-amber-400/10 p-4 text-sm font-semibold text-amber-200 ring-1 ring-inset ring-amber-400/30"
-                    role="note"
-                >
-                    {text.draft}
-                </p>
-            )}
             <PageHeader title={text.title} intro={fill(text.intro)} />
             <div className="space-y-4">
                 {text.sections.map(([title, ...paragraphs]) => (
