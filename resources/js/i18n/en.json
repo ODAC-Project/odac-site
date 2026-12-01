@@ -14,7 +14,7 @@
         "compare": "Compare",
         "stats": "Statistics",
         "health": "Data health",
-        "contribute": "Contribute",
+        "contribute": "Contributing on GitHub",
         "help": "Help & FAQ",
         "menu": "Open the menu",
         "close": "Close the menu",
@@ -319,7 +319,7 @@
         "identity": "Identification"
     },
     "contribute": {
-        "title": "Contribute",
+        "title": "Contributing on GitHub",
         "intro": "ODAC grows fact by fact, each one with its source. Anyone who owns a device, reads a spec sheet or takes a measurement can help.",
         "today": "Today: a pull request on GitHub",
         "step_1": "Open the ODAC-Project/ODAC repository and read the contribution guide.",
@@ -457,7 +457,7 @@
         "preview_why": "Nothing else goes out: no address, no account id, only the pseudonym you chose, or “anonymous”."
     },
     "propose": {
-        "title": "Propose",
+        "title": "Contribute",
         "intro": "A missing device, a value to correct, a remark: write it in your own words. A curator checks the source and adds it to the database.",
         "what": "What would you like to propose?",
         "kinds": {
