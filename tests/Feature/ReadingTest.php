@@ -125,3 +125,18 @@ it('never lets a sheet route shadow the mirror', function () {
         ->assertOk()->assertHeader('Content-Type', 'application/x-ndjson; charset=utf-8');
     $this->get('/artifacts/nimporte')->assertNotFound();
 });
+
+it('answers a query parameter written as an array instead of dying on it', function (string $url) {
+    // Measured on the live site before this: /devices?q[]=1 answered 500,
+    // and so did the encoded form %5B%5D, which is what a crawler produces
+    // from a malformed link. `(string)` on an array raises a PHP warning,
+    // Laravel turns warnings into exceptions, and the page is gone.
+    $this->get($url)->assertSuccessful();
+})->with([
+    '/devices?q[]=1',
+    '/devices?q%5B%5D=1',
+    '/devices?brand[]=1',
+    '/devices?family[]=1',
+    '/devices?kind[]=1',
+    '/devices?level[]=1',
+]);

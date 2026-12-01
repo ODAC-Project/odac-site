@@ -385,7 +385,7 @@
     "ladder": {
         "title": "Où en est cette fiche",
         "what_for": "Pourquoi quatre niveaux ?",
-        "identity": "Reconnu",
+        "identity": "Niveau 1 : reconnu",
         "identity_gives": "Le lecteur sait quel appareil est branché.",
         "identity_how": "Il faut une identité USB (VID:PID) ou une correspondance sourcée.",
         "level2": "Niveau 2 : ce qu’il accepte",

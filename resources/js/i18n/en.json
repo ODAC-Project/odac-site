@@ -385,7 +385,7 @@
     "ladder": {
         "title": "Where this sheet stands",
         "what_for": "Why four levels?",
-        "identity": "Recognised",
+        "identity": "Level 1: recognised",
         "identity_gives": "The player knows which device is plugged in.",
         "identity_how": "It needs a USB identity (VID:PID) or a sourced match.",
         "level2": "Level 2: what it accepts",
