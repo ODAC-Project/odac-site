@@ -408,3 +408,47 @@ it('serves the terms and privacy pages as drafts, not indexed', function (string
 it('explains the levels on the why page', function () {
     $this->get('/pourquoi')->assertInertia(fn (Assert $page) => $page->component('Why')->has('figures.levels')->has('figures.identity'));
 });
+
+it('accepts a source address typed without http:// and stores it with one', function () {
+    $this->withoutMiddleware(ValidateCsrfToken::class)
+        ->withSession(odac_signed_in())
+        ->post('/proposer', [
+            'kind' => 'change', 'odac_id' => 'atelier-demo/convertisseur-un', 'field' => 'dsd_max',
+            'message' => 'La page du fabricant donne DSD512.',
+            'source_url' => 'exemple.test/fiche',
+            'licence' => '1',
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertSessionHas('proposal_sent');
+
+    expect(OdacProposal::sole()->source_url)->toBe('https://exemple.test/fiche');
+});
+
+it('still refuses a source that is not an address at all', function () {
+    $this->withoutMiddleware(ValidateCsrfToken::class)
+        ->withSession(odac_signed_in())
+        ->post('/proposer', [
+            'kind' => 'change', 'odac_id' => 'atelier-demo/convertisseur-un',
+            'message' => 'Un message assez long pour passer.',
+            'source_url' => 'le manuel, page 12',
+            'licence' => '1',
+        ])
+        ->assertSessionHasErrors('source_url');
+    expect(OdacProposal::count())->toBe(0);
+});
+
+it('carries the reader\'s language to the consent page', function () {
+    app()->setLocale('en');
+    parse_str((string) parse_url(MozaikOAuth::consentUrl('/retour'), PHP_URL_QUERY), $q);
+    expect($q['lang'])->toBe('en')->and($q['return'])->toBe('/retour');
+
+    app()->setLocale('fr');
+    parse_str((string) parse_url(MozaikOAuth::consentUrl('/retour'), PHP_URL_QUERY), $q);
+    expect($q['lang'])->toBe('fr');
+});
+
+it('keeps /contribute answering, because three pages still link to it', function () {
+    // The entry left the navigation bar; the route must not follow it out.
+    // Devices/Show.jsx, Health.jsx and Home.jsx would all 404.
+    $this->get('/contribute')->assertSuccessful();
+});

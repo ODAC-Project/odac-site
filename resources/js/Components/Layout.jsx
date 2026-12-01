@@ -4,17 +4,29 @@ import { useEffect, useState } from 'react';
 import { switchLocale, useT } from '../i18n';
 import Icon from './Icon';
 
+// ONE contribution entry, not two. The bar carried both `/contribute` (the
+// GitHub route) and `/proposer` (the form), side by side at the end, and a
+// visitor had no way to tell which one was meant for them.
+//
+// THE ROUTE AND THE PAGE STAY. Only this entry goes. `/contribute` explains the
+// DCO and the three rules, it is the one place that does, and three pages still
+// link to it - Devices/Show.jsx, Health.jsx, Home.jsx. Removing the route would
+// 404 all three and orphan the page.
+//
+// `propose` has no href here because it depends on whether the contribution is
+// open: the form when it is, the GitHub guide when it is not. The entry used to
+// be FILTERED OUT when the flag was false, which left no contribution entry at
+// all - the bar simply lost the subject.
 const NAV = [
     { key: 'home', href: '/', icon: 'home' },
     { key: 'why', href: '/pourquoi', icon: 'help' },
+    { key: 'propose', icon: 'plus' },
     { key: 'brands', href: '/brands', icon: 'brands' },
     { key: 'devices', href: '/devices', icon: 'devices' },
     { key: 'chips', href: '/chips', icon: 'chips' },
     { key: 'compare', href: '/compare', icon: 'compare' },
     { key: 'stats', href: '/stats', icon: 'stats' },
     { key: 'health', href: '/health', icon: 'health' },
-    { key: 'contribute', href: '/contribute', icon: 'contribute' },
-    { key: 'propose', href: '/proposer', icon: 'plus' },
     { key: 'help', href: '/help', icon: 'help' },
 ];
 
@@ -51,7 +63,11 @@ function Sidebar({ onNavigate }) {
 
             <nav aria-label={t('nav.main')} className="flex-1 overflow-y-auto px-3 py-4">
                 <ul className="space-y-1">
-                    {NAV.filter((item) => item.key !== 'propose' || app.proposals_open).map((item) => {
+                    {NAV.map((rawItem) => {
+                        const item =
+                            rawItem.key === 'propose'
+                                ? { ...rawItem, href: app.proposals_open ? '/proposer' : '/contribute' }
+                                : rawItem;
                         const active = isActive(url, item.href);
                         return (
                             <li key={item.key}>
@@ -113,6 +129,11 @@ function Sidebar({ onNavigate }) {
                     <Link href="/confidentialite" onClick={onNavigate} className="hover:text-ink-300">{t('footer.privacy')}</Link>
                 </p>
                 {snapshot?.date && <p>{t('footer.updated', { date: date(snapshot.date) })}</p>}
+                <p>
+                    <a href="https://tune.audio" className="hover:text-ink-300" rel="noopener">
+                        {t('footer.tune')}
+                    </a>
+                </p>
             </div>
         </div>
     );
