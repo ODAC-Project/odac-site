@@ -9,6 +9,7 @@ use App\Jobs\OpenProposalPullRequest;
 use App\Jobs\NotifyCuratorOfProposal;
 use App\Models\OdacDevice;
 use App\Models\OdacProposal;
+use App\Support\Odac\Contribution;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -53,6 +54,11 @@ class ProposalController extends Controller
     {
         $user = MozaikAuthController::user($request);
         abort_unless($user !== null, 403);
+
+        // The scheme a person did not type, added before the url rule looks.
+        // `exemple.com/fiche` is how an address gets written; refusing it sent
+        // someone with the right page back to find a protocol.
+        $request->merge(['source_url' => Contribution::normaliseSourceUrl($request->input('source_url'))]);
 
         $data = $request->validate([
             'kind' => ['required', Rule::in(OdacProposal::KINDS)],

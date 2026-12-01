@@ -14,7 +14,7 @@
         "compare": "Comparer",
         "stats": "Statistiques",
         "health": "Santé des données",
-        "contribute": "Contribuer",
+        "contribute": "Contribuer sur GitHub",
         "help": "Aide et FAQ",
         "menu": "Ouvrir le menu",
         "close": "Fermer le menu",
@@ -22,7 +22,7 @@
         "github": "GitHub",
         "main": "Navigation principale",
         "why": "Pourquoi ODAC",
-        "propose": "Proposer"
+        "propose": "Contribuer"
     },
     "footer": {
         "licence": "Données ODAC, CC BY-SA 4.0",
@@ -31,7 +31,8 @@
         "snapshot": "Instantané {version}, empreinte {fingerprint}",
         "pointer": "latest.json",
         "terms": "Conditions",
-        "privacy": "Confidentialité"
+        "privacy": "Confidentialité",
+        "tune": "Un projet de Tune Audio"
     },
     "common": {
         "devices_n": {
@@ -318,7 +319,7 @@
         "identity": "Identification"
     },
     "contribute": {
-        "title": "Contribuer",
+        "title": "Contribuer sur GitHub",
         "intro": "ODAC grandit fait par fait, chacun accompagné de sa source. Toute personne qui possède un appareil, lit une fiche technique ou fait une mesure peut aider.",
         "today": "Aujourd’hui : une demande de fusion sur GitHub",
         "step_1": "Ouvrez le dépôt ODAC-Project/ODAC et lisez le guide de contribution.",
@@ -384,7 +385,7 @@
     "ladder": {
         "title": "Où en est cette fiche",
         "what_for": "Pourquoi quatre niveaux ?",
-        "identity": "Reconnu",
+        "identity": "Niveau 1 : reconnu",
         "identity_gives": "Le lecteur sait quel appareil est branché.",
         "identity_how": "Il faut une identité USB (VID:PID) ou une correspondance sourcée.",
         "level2": "Niveau 2 : ce qu’il accepte",
@@ -456,7 +457,7 @@
         "preview_why": "Rien d'autre ne sort : ni adresse, ni identifiant de compte, seulement le pseudonyme que vous avez choisi, ou « anonymous »."
     },
     "propose": {
-        "title": "Proposer",
+        "title": "Contribuer",
         "intro": "Un appareil qui manque, une valeur à corriger, une remarque : écrivez-le avec vos mots. Un curateur vérifie la source et l’ajoute à la base.",
         "what": "Que voulez-vous proposer ?",
         "kinds": {

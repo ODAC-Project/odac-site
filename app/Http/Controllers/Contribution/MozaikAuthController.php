@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
 use App\Support\Odac\MozaikOAuth;
+use App\Support\Odac\Query;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -28,7 +29,7 @@ class MozaikAuthController extends Controller
         $verifier = Str::random(64);
         $request->session()->put('mozaik_state', $state);
         $request->session()->put('mozaik_verifier', $verifier);
-        $request->session()->put('mozaik_return', self::safeReturn((string) $request->query('return', '/proposer')));
+        $request->session()->put('mozaik_return', self::safeReturn(Query::string($request->query('return'), '/proposer')));
 
         return redirect()->away(MozaikOAuth::authorizeUrl($state, $verifier, route('mozaik.callback')));
     }
@@ -41,7 +42,7 @@ class MozaikAuthController extends Controller
         $code = $request->query('code');
 
         if ($state === '' || $verifier === '' || ! is_string($code) || $code === ''
-            || ! hash_equals($state, (string) $request->query('state', ''))) {
+            || ! hash_equals($state, Query::string($request->query('state')))) {
             return self::failed($return);
         }
         $token = MozaikOAuth::exchange($code, $verifier, route('mozaik.callback'));
