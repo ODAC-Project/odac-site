@@ -30,8 +30,7 @@ Route::get('/health', [PageController::class, 'health'])->name('health');
 Route::get('/contribute', [PageController::class, 'contribute'])->name('contribute');
 Route::get('/help', [PageController::class, 'help'])->name('help');
 Route::get('/pourquoi', [PageController::class, 'why'])->name('why');
-// Terms and privacy of the contribution side. DRAFTS until a lawyer validates
-// them (config odac.legal.validated): the pages say so and are not indexed.
+// Terms and privacy of the contribution side, versioned in config odac.legal.
 Route::get('/conditions', [PageController::class, 'terms'])->name('legal.terms');
 Route::get('/confidentialite', [PageController::class, 'privacy'])->name('legal.privacy');
 
