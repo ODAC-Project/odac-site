@@ -44,13 +44,13 @@ class NotifyCuratorOfProposal implements ShouldQueue
     public function handle(): void
     {
         $key = (string) config('odac.proposals.resend_key');
-        $to = (string) config('odac.proposals.notify_to');
+        $to = self::recipients((string) config('odac.proposals.notify_to'));
         $from = (string) config('odac.proposals.notify_from');
         $proposal = OdacProposal::find($this->proposalId);
 
         // Une cle vide n'est pas une panne : la proposition reste dans la file.
         // `notified_at` garde contre un second envoi si la file rejoue.
-        if ($key === '' || $to === '' || $from === '' || ! $proposal || $proposal->notified_at) {
+        if ($key === '' || $to === [] || $from === '' || ! $proposal || $proposal->notified_at) {
             return;
         }
 
@@ -59,7 +59,7 @@ class NotifyCuratorOfProposal implements ShouldQueue
             ->timeout(15)
             ->post('https://api.resend.com/emails', [
                 'from' => $from,
-                'to' => [$to],
+                'to' => $to,
                 'subject' => self::subject($proposal),
                 'text' => self::body($proposal),
             ]);
@@ -73,6 +73,26 @@ class NotifyCuratorOfProposal implements ShouldQueue
                 'status' => $response->status(),
             ]);
         }
+    }
+
+    /** At most this many recipients: a typo in the .env must not mail a crowd. */
+    public const MAX_RECIPIENTS = 5;
+
+    /**
+     * ODAC_NOTIFY_TO is a comma-separated list. Each entry is trimmed, only
+     * valid addresses are kept, duplicates dropped, at most MAX_RECIPIENTS.
+     * An empty result means no mail at all.
+     *
+     * @return list<string>
+     */
+    public static function recipients(string $list): array
+    {
+        $valid = array_filter(
+            array_map('trim', explode(',', $list)),
+            fn (string $a) => $a !== '' && filter_var($a, FILTER_VALIDATE_EMAIL) !== false,
+        );
+
+        return array_slice(array_values(array_unique($valid)), 0, self::MAX_RECIPIENTS);
     }
 
     public static function subject(OdacProposal $p): string

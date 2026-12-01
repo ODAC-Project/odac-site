@@ -203,7 +203,7 @@ La base SQLite et les artefacts vivent dans des volumes (`odac-db`,
 | `ODAC_MOZAIK_URL`, `ODAC_MOZAIK_CLIENT_ID` | serveur OAuth de mozaiklabs.fr et client `odac-site` (public, PKCE : aucun secret) |
 | `ODAC_GITHUB_TOKEN` | jeton à grain fin du **compte robot** d'ODAC ; vide = rien ne part sur GitHub |
 | `ODAC_GITHUB_HEAD_REPO` | facultatif : la bifurcation du robot, s'il ouvre ses PR depuis elle |
-| `ODAC_RESEND_KEY`, `ODAC_NOTIFY_FROM`, `ODAC_NOTIFY_TO` | courriel au curateur ; l'un des trois vide = aucun courriel |
+| `ODAC_RESEND_KEY`, `ODAC_NOTIFY_FROM`, `ODAC_NOTIFY_TO` | courriel au curateur ; `ODAC_NOTIFY_TO` = liste séparée par des virgules, 5 adresses valides au plus ; l'un des trois vide (ou aucune adresse valide) = aucun courriel |
 | `ODAC_LEGAL_CONTACT_URL` | contact cité par `/conditions` et `/confidentialite` ; vide : contact@mozaiklabs.fr |
 
 ### 2 bis. Contribution (/proposer)

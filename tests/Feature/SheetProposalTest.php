@@ -193,6 +193,36 @@ it('sends nothing, and keeps the proposal, when no Resend key is set', function 
         ->and(OdacProposal::count())->toBe(1);
 });
 
+it('mails every valid address of a comma-separated list, at most five, and nobody when none is valid', function () {
+    expect(NotifyCuratorOfProposal::recipients(' un@exemple.test , pas-une-adresse,, deux@exemple.test,un@exemple.test '))
+        ->toBe(['un@exemple.test', 'deux@exemple.test'])
+        ->and(NotifyCuratorOfProposal::recipients('a@x.test,b@x.test,c@x.test,d@x.test,e@x.test,f@x.test'))->toHaveCount(5)
+        ->and(NotifyCuratorOfProposal::recipients(' , rien, @x'))->toBe([]);
+
+    config([
+        'odac.proposals.resend_key' => 'cle-de-test',
+        'odac.proposals.notify_to' => 'un@exemple.test, deux@exemple.test',
+        'odac.proposals.notify_from' => 'ODAC <odac@exemple.test>',
+    ]);
+    Http::fake(['api.resend.com/*' => Http::response(['id' => 'msg_1'], 200)]);
+    $p = OdacProposal::create([
+        'kind' => 'comment', 'message' => 'x', 'author_id' => '1',
+        'author_pseudonym' => 'p', 'licence_agreed_at' => now(),
+    ]);
+    (new NotifyCuratorOfProposal($p->id))->handle();
+    Http::assertSent(fn ($request) => $request->data()['to'] === ['un@exemple.test', 'deux@exemple.test']);
+
+    config(['odac.proposals.notify_to' => 'pas-une-adresse, encore-rien']);
+    Http::fake();
+    $q = OdacProposal::create([
+        'kind' => 'comment', 'message' => 'y', 'author_id' => '1',
+        'author_pseudonym' => 'p', 'licence_agreed_at' => now(),
+    ]);
+    (new NotifyCuratorOfProposal($q->id))->handle();
+    Http::assertNothingSent();
+    expect($q->fresh()->notified_at)->toBeNull();
+});
+
 it('does not mail twice if the queue replays the job', function () {
     config([
         'odac.proposals.resend_key' => 'cle-de-test',
