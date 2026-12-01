@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Link, useForm } from "@inertiajs/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "../Components/Icon";
 import Layout from "../Components/Layout";
 import { Card, CardTitle, PageHeader } from "../Components/ui";
@@ -118,9 +118,56 @@ export default function ProposeSheet({
         Object.entries(fields).filter(([, c]) => c.level === n),
     ]);
 
+    // LE MEME TRAITEMENT QUE LE FORMULAIRE EN TEXTE, et il compte davantage
+    // ici : c'est la page ou l'on tape le plus - une source, sa citation, une
+    // date, puis jusqu'a douze champs et les plafonds par entree. Perdre cela
+    // en allant se connecter coute un quart d'heure a quelqu'un qui venait
+    // rendre service.
+    const BROUILLON = "odac:propose-fiche";
+    useEffect(() => {
+        try {
+            const brut = window.sessionStorage.getItem(BROUILLON);
+            if (brut) form.setData((d) => ({ ...d, ...JSON.parse(brut) }));
+        } catch (e) {
+            // Un brouillon illisible n'est pas un brouillon.
+        }
+    }, []);
+    useEffect(() => {
+        try {
+            const { licence, ...garde } = form.data;
+            window.sessionStorage.setItem(BROUILLON, JSON.stringify(garde));
+        } catch (e) {
+            // Stockage refuse : on ecrit sans filet, comme avant.
+        }
+    }, [form.data]);
+
+    // La confirmation est rendue tout en haut et le bouton d'envoi est tout en
+    // bas : avec `preserveScroll`, elle s'affichait hors de l'ecran.
+    const sentRef = useRef(null);
+    useEffect(() => {
+        if (sent) sentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, [sent]);
+
     const envoyer = (e) => {
         e.preventDefault();
-        form.post("/proposer/fiche", { preserveScroll: true });
+        // La case de licence est controlee ici : un refus que la page sait
+        // prononcer ne doit pas coûter un aller-retour qui vide le formulaire.
+        if (!d.licence) {
+            form.setError("licence", "required");
+            return;
+        }
+        form.clearErrors("licence");
+        form.post("/proposer/fiche", {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                try {
+                    window.sessionStorage.removeItem(BROUILLON);
+                } catch (e) {
+                    // rien a faire : le brouillon mourra avec l'onglet
+                }
+            },
+        });
     };
 
     return (
@@ -132,6 +179,7 @@ export default function ProposeSheet({
 
             {sent && (
                 <p
+                    ref={sentRef}
                     className="mb-4 flex items-start gap-2 rounded-xl bg-accent-400/10 p-4 text-sm text-accent-200 ring-1 ring-inset ring-accent-400/30"
                     role="status"
                 >
@@ -462,7 +510,7 @@ export default function ProposeSheet({
                             <div className="rounded-lg bg-ink-800 p-4 text-sm">
                                 <p className="text-ink-200">{t("propose.need_account")}</p>
                                 <a
-                                    href={`/connexion/mozaiklabs?return=${encodeURIComponent(retour)}`}
+                                    href={`/connexion?return=${encodeURIComponent(retour)}`}
                                     className="mt-3 inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
                                 >
                                     {t("propose.signin")}

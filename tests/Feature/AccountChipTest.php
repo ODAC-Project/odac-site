@@ -81,6 +81,18 @@ it('remembers the pseudonym when a proposal is sent, for the chip to show', func
     expect(OdacProposal::sole()->author_pseudonym)->toBe('brassens');
 });
 
+it('links to an address that does not name the provider', function () {
+    // The href is read by anyone who hovers a link or looks at the address
+    // bar, so it counts as what people see. The route itself stays, because it
+    // is half of a pair registered on the provider's side.
+    $pages = glob(resource_path('js/Pages/*.jsx')) ?: [];
+    expect(count($pages))->toBeGreaterThan(5);
+    foreach (array_merge($pages, glob(resource_path('js/Components/*.jsx')) ?: []) as $file) {
+        expect((string) file_get_contents($file))
+            ->not->toContain('/connexion/mozaiklabs', basename($file));
+    }
+});
+
 it('names Tune Audio, and no longer the provider, in what people read', function () {
     foreach (['fr', 'en'] as $locale) {
         $textes = json_decode((string) file_get_contents(base_path("resources/js/i18n/{$locale}.json")), true, 64, JSON_THROW_ON_ERROR);

@@ -357,7 +357,7 @@ export default function Propose({
                                 </p>
                                 <div className="mt-3 flex flex-wrap gap-2">
                                     <a
-                                        href={`/connexion/mozaiklabs?return=${encodeURIComponent(returnTo)}`}
+                                        href={`/connexion?return=${encodeURIComponent(returnTo)}`}
                                         className="inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
                                     >
                                         {t("propose.signin")}
