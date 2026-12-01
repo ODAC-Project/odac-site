@@ -29,7 +29,7 @@ beforeEach(function () {
 
 function odac_signed_in(): array
 {
-    return ['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test']];
+    return ['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test', 'at' => time()]];
 }
 
 function odac_mozaik_fake(bool $consent = true, mixed $sub = 'odac_0123456789abcdef'): void
@@ -100,7 +100,7 @@ it('signs in with the code, keeps no name and no token, and returns to the page'
 
     $this->get('/connexion/mozaiklabs/retour?code=le-code&state='.$q['state'])
         ->assertRedirect('/proposer?device=atelier-demo/convertisseur-un')
-        ->assertSessionHas('mozaik_user', ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test']);
+        ->assertSessionHas('mozaik_user', fn ($u) => $u['sub'] === 'odac_0123456789abcdef' && $u['consent_version'] === 'v-test' && abs($u['at'] - time()) < 5);
 
     Http::assertSent(fn (HttpRequest $r) => $r->url() === 'https://mozaiklabs.fr/oauth/token'
         && $r['grant_type'] === 'authorization_code'
@@ -381,6 +381,14 @@ function odac_proposal_row(array $override = []): array
 {
     return $override + ['kind' => 'comment', 'message' => 'm', 'author_id' => 'odac_x', 'licence_agreed_at' => now()];
 }
+
+it('asks mozaiklabs.fr again after an hour, so a withdrawn consent stops proposals', function () {
+    $stale = ['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test', 'at' => time() - MozaikAuthController::SIGN_IN_TTL - 1]];
+    $this->withoutMiddleware(ValidateCsrfToken::class)->withSession($stale)->post('/proposer', ['kind' => 'comment', 'message' => 'Un fait sourcé.'])->assertForbidden();
+    $this->withoutMiddleware(ValidateCsrfToken::class)->withSession(['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test']])
+        ->post('/proposer', ['kind' => 'comment', 'message' => 'Un fait sourcé.'])->assertForbidden();
+    expect(OdacProposal::count())->toBe(0);
+});
 
 it('deletes proposals once the retention period is over', function () {
     $old = OdacProposal::query()->create(odac_proposal_row(['created_at' => now()->subMonths(12)->subDay()]));

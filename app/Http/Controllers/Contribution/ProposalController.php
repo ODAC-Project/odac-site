@@ -51,8 +51,8 @@ class ProposalController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $user = $request->session()->get('mozaik_user');
-        abort_unless(is_array($user) && isset($user['sub']), 403);
+        $user = MozaikAuthController::user($request);
+        abort_unless($user !== null, 403);
 
         $data = $request->validate([
             'kind' => ['required', Rule::in(OdacProposal::KINDS)],
@@ -100,8 +100,6 @@ class ProposalController extends Controller
      */
     public static function signedIn(Request $request): ?array
     {
-        $user = $request->session()->get('mozaik_user');
-
-        return is_array($user) && isset($user['sub']) ? ['signed_in' => true] : null;
+        return MozaikAuthController::user($request) !== null ? ['signed_in' => true] : null;
     }
 }

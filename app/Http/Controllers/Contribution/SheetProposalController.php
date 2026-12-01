@@ -72,8 +72,8 @@ class SheetProposalController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
-        $user = $request->session()->get('mozaik_user');
-        abort_unless(is_array($user) && isset($user['sub']), 403);
+        $user = MozaikAuthController::user($request);
+        abort_unless($user !== null, 403);
 
         $data = $request->validate(array_merge([
             'odac_id' => ['nullable', 'string', 'max:191', Rule::exists('odac_devices', 'odac_id')],

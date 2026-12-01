@@ -23,7 +23,7 @@ beforeEach(function () {
 
 function sheet_signed_in(): array
 {
-    return ['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test']];
+    return ['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test', 'at' => time()]];
 }
 
 /** Une saisie valide minimale : une source, et un seul fait. */

@@ -66,6 +66,7 @@ class MozaikAuthController extends Controller
         $request->session()->put('mozaik_user', [
             'sub' => $identity['sub'],
             'consent_version' => $identity['consent_version'],
+            'at' => time(),
         ]);
 
         return redirect($return);
@@ -77,6 +78,25 @@ class MozaikAuthController extends Controller
         $request->session()->regenerate();
 
         return redirect('/proposer');
+    }
+
+    /**
+     * How long a sign-in counts, whatever the activity: past it, the person
+     * goes through mozaiklabs.fr again (no second login there), which reads
+     * the consent afresh. A consent withdrawn on mozaiklabs.fr therefore
+     * stops proposals from this site within this delay (/confidentialite).
+     */
+    public const SIGN_IN_TTL = 3600;
+
+    /** The signed-in person, or null when absent or older than SIGN_IN_TTL. */
+    public static function user(Request $request): ?array
+    {
+        $user = $request->session()->get('mozaik_user');
+        if (! is_array($user) || ! isset($user['sub'], $user['at']) || time() - (int) $user['at'] > self::SIGN_IN_TTL) {
+            return null;
+        }
+
+        return $user;
     }
 
     /** Only a path on this site: never an open redirect. */
