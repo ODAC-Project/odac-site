@@ -83,7 +83,7 @@ class OpenProposalPullRequest implements ShouldQueue
             'maintainer_can_modify' => $fork ? true : null,
         ], fn ($v) => $v !== null));
         if ($pr->successful() && is_string($url = $pr->json('html_url'))) {
-            $proposal->update(['github_pr_url' => $url, 'status' => 'forwarded']);
+            $proposal->update(['github_pr_url' => $url, 'status' => OdacProposal::STATUS_FORWARDED]);
 
             return;
         }

@@ -16,6 +16,25 @@ class OdacProposal extends Model
     public const KINDS = ['new_device', 'change', 'comment'];
 
     /**
+     * Where a proposal stands. These three strings were only ever literals
+     * scattered across a job and a command, and the gap showed: the queue
+     * listing filtered on `github_pr_url` instead, so a proposal a curator had
+     * dealt with BY HAND never left the list - `github_pr_url` is written by
+     * the robot and by nothing else, and the robot does not exist yet.
+     *
+     *  new       : arrived, nobody has touched it.
+     *  forwarded : the robot opened a pull request; `github_pr_url` has it.
+     *  curated   : a person dealt with it without the robot - wrote the claim
+     *              themselves, or decided it leads nowhere. The only way out
+     *              of the queue while there is no robot.
+     */
+    public const STATUS_NEW = 'new';
+
+    public const STATUS_FORWARDED = 'forwarded';
+
+    public const STATUS_CURATED = 'curated';
+
+    /**
      * The pseudonym is OPTIONAL: left empty, the contribution is published as
      * `anonymous` (decision of 2026-11-25). When given it is published, so it
      * can be neither an address nor a link, nor a name that speaks for the
@@ -29,6 +48,17 @@ class OdacProposal extends Model
     ];
 
     protected $guarded = ['id'];
+
+    /**
+     * The same default as the column, so the model and the table agree.
+     *
+     * The column carried `default('new')` and the model carried nothing, so a
+     * proposal just created read `status === null` IN MEMORY while the row
+     * held 'new'. Nothing broke on it yet - the two jobs take an id and read
+     * the row back - but it is the kind of difference that is only ever found
+     * by the code that trips over it.
+     */
+    protected $attributes = ['status' => self::STATUS_NEW];
 
     /**
      * Deleted from this site `odac.proposals.retention_months` after they were
