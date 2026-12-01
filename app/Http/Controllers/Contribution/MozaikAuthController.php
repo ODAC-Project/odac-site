@@ -5,40 +5,68 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
-use App\Support\Odac\MozaikToken;
+use App\Support\Odac\MozaikOAuth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 /**
- * Sign-in with a Mozaik Labs account. Lives in the `contribution` middleware
- * group: the only routes of this site with a session.
+ * Sign-in with a Mozaik Labs account, by OAuth against mozaiklabs.fr (see
+ * MozaikOAuth). Lives in the `contribution` middleware group, the only routes
+ * of this site with a session, behind EnsureProposalsOpen.
+ *
+ * The consent is collected and kept on mozaiklabs.fr. When the identity says
+ * the person has not accepted the current text, this site sends them there,
+ * once; mozaiklabs.fr brings them back to /connexion/mozaiklabs, which starts
+ * a fresh authorization that succeeds without a second login.
  */
 class MozaikAuthController extends Controller
 {
     public function redirect(Request $request): RedirectResponse
     {
-        abort_if((string) config('odac.mozaik.secret') === '', 404);
         $state = Str::random(40);
+        $verifier = Str::random(64);
         $request->session()->put('mozaik_state', $state);
+        $request->session()->put('mozaik_verifier', $verifier);
         $request->session()->put('mozaik_return', self::safeReturn((string) $request->query('return', '/proposer')));
 
-        return redirect()->away((string) config('odac.mozaik.connect_url').'?'.http_build_query([
-            'return' => route('mozaik.callback'),
-            'state' => $state,
-        ]));
+        return redirect()->away(MozaikOAuth::authorizeUrl($state, $verifier, route('mozaik.callback')));
     }
 
     public function callback(Request $request): RedirectResponse
     {
         $state = (string) $request->session()->pull('mozaik_state', '');
-        $user = MozaikToken::verify((string) $request->query('token', ''), (string) config('odac.mozaik.secret'), $state);
-        $return = (string) $request->session()->pull('mozaik_return', '/proposer');
-        if ($user === null) {
-            return redirect($return)->with('mozaik_error', true);
+        $verifier = (string) $request->session()->pull('mozaik_verifier', '');
+        $return = self::safeReturn((string) $request->session()->pull('mozaik_return', '/proposer'));
+        $code = $request->query('code');
+
+        if ($state === '' || $verifier === '' || ! is_string($code) || $code === ''
+            || ! hash_equals($state, (string) $request->query('state', ''))) {
+            return self::failed($return);
         }
+        $token = MozaikOAuth::exchange($code, $verifier, route('mozaik.callback'));
+        $identity = $token === null ? null : MozaikOAuth::identity($token);
+        if ($identity === null) {
+            return self::failed($return);
+        }
+
+        if (! $identity['consent_current']) {
+            // Once only: a person who comes back without having accepted is
+            // told so, not sent round again.
+            if ($request->session()->pull('mozaik_consent_asked')) {
+                return redirect($return)->with('mozaik_error', 'consent');
+            }
+            $request->session()->put('mozaik_consent_asked', true);
+
+            return redirect()->away(MozaikOAuth::consentUrl(route('mozaik.redirect', ['return' => $return])));
+        }
+
+        $request->session()->forget('mozaik_consent_asked');
         $request->session()->regenerate();
-        $request->session()->put('mozaik_user', $user);
+        $request->session()->put('mozaik_user', [
+            'sub' => $identity['sub'],
+            'consent_version' => $identity['consent_version'],
+        ]);
 
         return redirect($return);
     }
@@ -55,5 +83,10 @@ class MozaikAuthController extends Controller
     public static function safeReturn(string $return): string
     {
         return preg_match('#^/(?!/)[^\s\\\\]*$#', $return) ? $return : '/proposer';
+    }
+
+    private static function failed(string $return): RedirectResponse
+    {
+        return redirect($return)->with('mozaik_error', 'signin');
     }
 }

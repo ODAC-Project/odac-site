@@ -27,7 +27,7 @@ export default function ProposeSheet({
     fields,
     inputs,
     user,
-    signin_enabled: signinEnabled,
+    consent_missing: consentMissing,
     signin_failed: signinFailed,
     sent,
 }) {
@@ -43,7 +43,8 @@ export default function ProposeSheet({
         source_names_subject: true,
         message: "",
         payload: {},
-        pseudonym: user?.name ?? "",
+        // Empty = published as `anonymous` (decision of 2026-11-25).
+        pseudonym: "",
         licence: false,
     });
     const d = form.data;
@@ -136,6 +137,14 @@ export default function ProposeSheet({
                 >
                     <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />
                     {t("propose_sheet.sent")}
+                </p>
+            )}
+            {consentMissing && (
+                <p
+                    className="mb-4 rounded-xl bg-amber-400/10 p-4 text-sm text-amber-200 ring-1 ring-inset ring-amber-400/30"
+                    role="alert"
+                >
+                    {t("propose.consent_missing")}
                 </p>
             )}
             {signinFailed && (
@@ -384,7 +393,7 @@ export default function ProposeSheet({
                                         {JSON.stringify(
                                             {
                                                 device: device?.odac_id ?? d.device_name,
-                                                submitted_by: d.pseudonym,
+                                                submitted_by: d.pseudonym.trim() || "anonymous",
                                                 source: {
                                                     url: d.source_url,
                                                     quote: d.source_quote,
@@ -415,7 +424,8 @@ export default function ProposeSheet({
                                         onChange={(e) =>
                                             form.setData("pseudonym", e.target.value)
                                         }
-                                        maxLength={64}
+                                        maxLength={40}
+                                        placeholder={t("propose.pseudonym_ph")}
                                         className={CHAMP}
                                     />
                                 </label>
@@ -444,25 +454,29 @@ export default function ProposeSheet({
                                         {t("propose_sheet.send")}
                                     </button>
                                     <span className="text-xs text-ink-400">
-                                        {t("propose.signed_as", { name: user.name })}
+                                        {t("propose.signed_in")}
                                     </span>
                                 </div>
                             </>
                         ) : (
                             <div className="rounded-lg bg-ink-800 p-4 text-sm">
                                 <p className="text-ink-200">{t("propose.need_account")}</p>
-                                {signinEnabled ? (
-                                    <a
-                                        href={`/connexion/mozaiklabs?return=${encodeURIComponent(retour)}`}
-                                        className="mt-3 inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
-                                    >
-                                        {t("propose.signin")}
-                                    </a>
-                                ) : (
-                                    <p className="mt-2 text-xs text-ink-400">
-                                        {t("propose.signin_soon")}
-                                    </p>
-                                )}
+                                <a
+                                    href={`/connexion/mozaiklabs?return=${encodeURIComponent(retour)}`}
+                                    className="mt-3 inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
+                                >
+                                    {t("propose.signin")}
+                                </a>
+                                <p className="mt-2 text-xs text-ink-400">
+                                    {t("propose.legal_links_before")}{" "}
+                                    <Link href="/conditions" className="underline">
+                                        {t("footer.terms")}
+                                    </Link>
+                                    {" · "}
+                                    <Link href="/confidentialite" className="underline">
+                                        {t("footer.privacy")}
+                                    </Link>
+                                </p>
                             </div>
                         )}
                     </form>

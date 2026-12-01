@@ -5,7 +5,7 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\ForwardProposalToGitHub;
+use App\Jobs\OpenProposalPullRequest;
 use App\Jobs\NotifyCuratorOfProposal;
 use App\Models\OdacDevice;
 use App\Models\OdacProposal;
@@ -16,9 +16,11 @@ use Inertia\Inertia;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Propose a new device, a correction or a comment, in free text. Anyone sees
- * the page; sending it needs a Mozaik Labs sign-in. Without one, the page
- * offers the same proposal as a pre-filled GitHub issue.
+ * Propose a new device, a correction or a comment, in free text. The page
+ * exists only while the contribution side is open (EnsureProposalsOpen);
+ * sending needs a Mozaik Labs sign-in, whose consent is kept on mozaiklabs.fr.
+ * Without an account, the page points to docs/CONTRIBUTING.md: a pull request
+ * of one's own, never an issue.
  */
 class ProposalController extends Controller
 {
@@ -36,9 +38,9 @@ class ProposalController extends Controller
             'kind' => $kind,
             'device' => $device,
             'field' => $field,
-            'user' => $request->session()->get('mozaik_user'),
-            'signin_enabled' => (string) config('odac.mozaik.secret') !== '',
-            'signin_failed' => (bool) $request->session()->get('mozaik_error'),
+            'user' => self::signedIn($request),
+            'signin_failed' => $request->session()->get('mozaik_error') === 'signin',
+            'consent_missing' => $request->session()->get('mozaik_error') === 'consent',
             'sent' => $request->session()->get('proposal_sent'),
         ])->toResponse($request);
         // Per person (who is signed in, what was sent): never in a shared cache.
@@ -59,7 +61,7 @@ class ProposalController extends Controller
             'device_name' => ['nullable', 'required_if:kind,new_device', 'string', 'max:191'],
             'message' => ['required', 'string', 'min:10', 'max:5000'],
             'source_url' => ['nullable', 'url:http,https', 'max:2048'],
-            'pseudonym' => ['required', 'string', 'max:64'],
+            'pseudonym' => OdacProposal::PSEUDONYM_RULES,
             'licence' => ['accepted'],
         ]);
         if ($data['kind'] !== 'new_device' && empty($data['odac_id'])) {
@@ -74,20 +76,32 @@ class ProposalController extends Controller
             'message' => trim($data['message']),
             'source_url' => $data['source_url'] ?? null,
             'author_id' => (string) $user['sub'],
-            'author_pseudonym' => trim($data['pseudonym']),
+            'author_pseudonym' => OdacProposal::cleanPseudonym($data['pseudonym'] ?? null),
+            'consent_version' => $user['consent_version'] ?? null,
             'licence_agreed_at' => now(),
         ]);
         // L'ORDRE COMPTE, et il est tenu par le pilote `sync` : les deux
         // travaux sont enregistres apres la reponse et joues dans cet ordre,
-        // donc l'issue existe quand le courriel est redige et le curateur
-        // recoit le lien vers ce qu'il a a valider. Si une vraie file arrive un
-        // jour, NotifyCuratorOfProposal relit la proposition et dit simplement
-        // que rien n'est encore sur GitHub : l'ordre est un confort, pas une
-        // condition de justesse.
-        ForwardProposalToGitHub::dispatch($proposal->id)->afterResponse();
+        // donc la PR du robot existe quand le courriel est redige et le
+        // curateur recoit le lien vers ce qu'il a a valider. Sans jeton du
+        // robot, le courriel dit que la proposition attend dans la file.
+        OpenProposalPullRequest::dispatch($proposal->id)->afterResponse();
         NotifyCuratorOfProposal::dispatch($proposal->id)->afterResponse();
 
         return redirect('/proposer'.($proposal->odac_id ? '?device='.urlencode($proposal->odac_id) : ''))
             ->with('proposal_sent', $proposal->id);
+    }
+
+    /**
+     * What the pages may know of the person signed in: that they are, and
+     * nothing else. The identifier stays in the session.
+     *
+     * @return array{signed_in: true}|null
+     */
+    public static function signedIn(Request $request): ?array
+    {
+        $user = $request->session()->get('mozaik_user');
+
+        return is_array($user) && isset($user['sub']) ? ['signed_in' => true] : null;
     }
 }

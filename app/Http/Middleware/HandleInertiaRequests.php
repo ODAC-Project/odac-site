@@ -5,6 +5,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\OdacSnapshot;
+use App\Support\Odac\Contribution;
 use App\Support\Odac\Locale;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -32,6 +33,8 @@ class HandleInertiaRequests extends Middleware
                 'name' => 'ODAC',
                 'contribute_url' => (string) config('odac.contribute_url') ?: null,
                 'github_url' => 'https://github.com/ODAC-Project/ODAC',
+                // No link to /proposer while it answers 404.
+                'proposals_open' => Contribution::open(),
             ],
             'locale' => app()->getLocale(),
             'locales' => Locale::SUPPORTED,

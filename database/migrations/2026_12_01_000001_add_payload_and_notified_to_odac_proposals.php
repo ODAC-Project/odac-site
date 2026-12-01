@@ -26,7 +26,7 @@ return new class extends Migration
     {
         Schema::table('odac_proposals', function (Blueprint $table) {
             $table->json('payload')->nullable()->after('message');
-            $table->timestamp('notified_at')->nullable()->after('github_issue_url');
+            $table->timestamp('notified_at')->nullable()->after('github_pr_url');
         });
     }
 

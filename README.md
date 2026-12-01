@@ -198,6 +198,41 @@ La base SQLite et les artefacts vivent dans des volumes (`odac-db`,
 | `ODAC_TRUSTED_PROXIES` | vide avec ce montage (voir plus bas) ; jamais `*` |
 | `ODAC_CONTRIBUTE_URL` | page de contribution sur mozaiklabs.fr ; vide = pas de bouton |
 | `ODAC_MAX_ARTIFACT_BYTES`, `ODAC_HTTP_TIMEOUT` | garde-fous de l'ingestion |
+| `SESSION_DRIVER` | **`file`** en production (voir « Contribution » plus bas) ; jamais `array` |
+| `ODAC_PROPOSALS_OPEN` | `false` par défaut : `/proposer`, `/proposer/fiche` et la connexion répondent 404 |
+| `ODAC_MOZAIK_URL`, `ODAC_MOZAIK_CLIENT_ID` | serveur OAuth de mozaiklabs.fr et client `odac-site` (public, PKCE : aucun secret) |
+| `ODAC_GITHUB_TOKEN` | jeton à grain fin du **compte robot** d'ODAC ; vide = rien ne part sur GitHub |
+| `ODAC_GITHUB_HEAD_REPO` | facultatif : la bifurcation du robot, s'il ouvre ses PR depuis elle |
+| `ODAC_RESEND_KEY`, `ODAC_NOTIFY_FROM`, `ODAC_NOTIFY_TO` | courriel au curateur ; l'un des trois vide = aucun courriel |
+| `ODAC_LEGAL_CONTACT_URL` | page de contact citée par `/conditions` et `/confidentialite` |
+
+### 2 bis. Contribution (/proposer)
+
+Fermée par défaut, et fermée tant que `config('odac.legal.validated')` est faux,
+quoi que dise `ODAC_PROPOSALS_OPEN` : ce drapeau est écrit dans le code, et ne
+passe à `true` que dans la PR qui porte les textes validés par le juriste
+(`resources/js/Pages/Legal/`, et le texte du consentement sur mozaiklabs.fr).
+
+- **`SESSION_DRIVER=file`** dans `/opt/odac/.env` **avant** le déploiement qui
+  apporte la contribution. Avec `array`, la session ne survit pas à la requête :
+  la connexion échoue et chaque envoi finit en 419. Seules les routes de
+  contribution ont une session ; les pages de lecture restent sans cookie.
+- **Connexion** : OAuth 2.0 (code + PKCE) contre mozaiklabs.fr, client
+  `odac-site`, adresse de retour unique `https://odac.tune.audio/connexion/mozaiklabs/retour`.
+  Le client est public : aucun secret à poser ici. Le site lit
+  `GET /api/v1/odac/identity`, qui rend un identifiant propre à ODAC (ni numéro
+  de compte, ni nom, ni adresse) et l'état du consentement.
+- **Consentement** : recueilli et conservé sur mozaiklabs.fr
+  (`/odac/consentement`). Sans consentement à jour, la personne y est envoyée
+  une fois, puis la connexion reprend.
+- **Anonymat** : le pseudonyme est facultatif ; sans lui, la contribution est
+  signée `anonymous`. Aucun texte libre ne part sur GitHub sans être neutralisé
+  (mentions `@`, `#123`, liens, mise en forme : `App\Support\Odac\GitHubText`).
+- **Robot** : chaque proposition devient une PR sur ODAC-Project/ODAC, ouverte
+  par le compte robot avec `ODAC_GITHUB_TOKEN` (fichier `proposals/site/<date>-<n>.json`
+  sur la branche `site/proposition-<n>`). Jeton vide : la proposition attend dans
+  la file (`php artisan odac:proposals`) et le courriel du curateur le dit. Jamais
+  le jeton d'une personne.
 
 ### 3. Cron d'ingestion
 

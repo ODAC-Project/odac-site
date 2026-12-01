@@ -8,6 +8,7 @@ use App\Http\Controllers\Contribution\SheetProposalController;
 use App\Http\Controllers\DeviceController;
 use App\Http\Controllers\MirrorController;
 use App\Http\Controllers\PageController;
+use App\Http\Middleware\EnsureProposalsOpen;
 use App\Support\Odac\Pointer;
 use Illuminate\Support\Facades\Route;
 
@@ -29,10 +30,16 @@ Route::get('/health', [PageController::class, 'health'])->name('health');
 Route::get('/contribute', [PageController::class, 'contribute'])->name('contribute');
 Route::get('/help', [PageController::class, 'help'])->name('help');
 Route::get('/pourquoi', [PageController::class, 'why'])->name('why');
+// Terms and privacy of the contribution side. DRAFTS until a lawyer validates
+// them (config odac.legal.validated): the pages say so and are not indexed.
+Route::get('/conditions', [PageController::class, 'terms'])->name('legal.terms');
+Route::get('/confidentialite', [PageController::class, 'privacy'])->name('legal.privacy');
 
 // ── Contribution (session, cookies, CSRF: the only routes that have them) ─
 // Kept apart so every public page above stays session-less and cacheable.
-Route::middleware('contribution')->group(function () {
+// CLOSED (404) until odac.proposals_open AND the legal texts are validated
+// (App\Support\Odac\Contribution::open).
+Route::middleware([EnsureProposalsOpen::class, 'contribution'])->group(function () {
     Route::get('/proposer', [ProposalController::class, 'create'])->name('proposals.create');
     Route::post('/proposer', [ProposalController::class, 'store'])->middleware('throttle:10,60')->name('proposals.store');
     // La fiche saisie champ par champ. Meme file, meme courriel, meme licence
@@ -47,6 +54,6 @@ Route::middleware('contribution')->group(function () {
 // Sheet address: /<brand>/<model>, frozen once announced. Reserved first
 // segments can never be a brand.
 Route::get('/{brand}/{model}', [DeviceController::class, 'show'])
-    ->where('brand', '(?!(?:artifacts|api|dist|odac|build|storage|up|proposer|connexion|deconnexion|pourquoi)$)[a-z0-9][a-z0-9._-]*')
+    ->where('brand', '(?!(?:artifacts|api|dist|odac|build|storage|up|proposer|connexion|deconnexion|pourquoi|conditions|confidentialite)$)[a-z0-9][a-z0-9._-]*')
     ->where('model', '[a-z0-9][a-z0-9._-]*')
     ->name('devices.show');

@@ -59,42 +59,81 @@ return [
     'contribute_url' => env('ODAC_CONTRIBUTE_URL', ''),
 
     /*
-    | Sign-in with a Mozaik Labs account, for free-text proposals. mozaiklabs.fr
-    | signs a short-lived token with the shared secret (see MozaikToken). An
-    | empty secret switches the sign-in off: the proposal page then offers
-    | GitHub only.
+    | THE SWITCH of the contribution side: /proposer, /proposer/fiche and the
+    | Mozaik Labs sign-in. OFF by default, and it stays off whatever the
+    | environment says until `legal.validated` below is true: the consent text
+    | shown on mozaiklabs.fr and the two pages /conditions and /confidentialite
+    | have to be validated by a lawyer first (decision of 2026-11-25). While it
+    | is off those routes answer 404 and no page links to them.
     */
-    'mozaik' => [
-        'connect_url' => env('ODAC_MOZAIK_CONNECT_URL', 'https://mozaiklabs.fr/odac/connect'),
-        'secret' => env('ODAC_MOZAIK_SECRET', ''),
+    'proposals_open' => (bool) env('ODAC_PROPOSALS_OPEN', false),
+
+    /*
+    | The terms and privacy pages. `validated` is set in CODE, not in the
+    | environment, on purpose: validating means changing the text, and the text
+    | lives in this repository, so the same reviewed commit carries both. Until
+    | then both pages say they are a draft and ask not to be indexed.
+    */
+    'legal' => [
+        'version' => '2026-12-01-brouillon',
+        'validated' => false,
+        // Where a person exercises their rights (a contact page, never an
+        // address written here: this repository is public).
+        'contact_url' => env('ODAC_LEGAL_CONTACT_URL', ''),
     ],
 
     /*
-    | Where proposals go. With a token (fine-grained, Issues: read and write on
-    | the BDD only), each proposal becomes an issue there; without one they stay
-    | in the database for a curator (php artisan odac:proposals).
+    | Sign-in with a Mozaik Labs account: OAuth 2.0 authorization code with
+    | PKCE against mozaiklabs.fr, decision of 2026-11-25. This site is a PUBLIC
+    | client (no secret to hold: PKCE proves it), registered on mozaiklabs.fr
+    | under `client_id` with exactly one return address,
+    | <APP_URL>/connexion/mozaiklabs/retour.
+    |
+    | What comes back is deliberately poor: GET /api/v1/odac/identity answers an
+    | opaque identifier made for ODAC alone (not the account number, no name, no
+    | address) and whether the person has accepted the current consent text.
+    | The consent is collected AND kept on mozaiklabs.fr; this site only reads
+    | the answer. The access token is used once and never stored.
+    */
+    'mozaik' => [
+        'base_url' => rtrim((string) env('ODAC_MOZAIK_URL', 'https://mozaiklabs.fr'), '/'),
+        'client_id' => env('ODAC_MOZAIK_CLIENT_ID', 'odac-site'),
+    ],
+
+    /*
+    | Where proposals go: a PULL REQUEST on the BDD, opened by the ODAC robot
+    | account, never by a person's account (decision of 2026-11-25: "the robot
+    | always creates the PRs"). Each proposal is one new file under `path` on
+    | its own branch; a curator turns it into a claim under database/.
+    |
+    | `github_token` is the robot's fine-grained token. Empty (the robot does
+    | not exist yet): nothing is sent to GitHub, the proposal stays in the
+    | site's queue (php artisan odac:proposals) and the curator gets the mail.
+    |   - branches in the BDD itself: Contents read/write + Pull requests
+    |     read/write on ODAC-Project/ODAC only;
+    |   - or, with `github_head_repo` set to the robot's fork: Contents on the
+    |     fork, Pull requests on the BDD. The robot then needs no write access
+    |     to the BDD at all, hence no way to merge.
     */
     'proposals' => [
         'github_token' => env('ODAC_GITHUB_TOKEN', ''),
         'github_repo' => env('ODAC_GITHUB_REPO', 'ODAC-Project/ODAC'),
+        'github_head_repo' => env('ODAC_GITHUB_HEAD_REPO', ''),
+        'github_base' => env('ODAC_GITHUB_BASE', 'main'),
+        'path' => 'proposals/site',
 
         /*
         | Notify the curator by mail, through Resend, as soon as a proposal is
-        | stored. Until 2026-12-01 nothing was sent at all: a proposal waited in
-        | the database for someone to run `php artisan odac:proposals`, so the
-        | one person who could act on it had no way of knowing it existed.
+        | stored. An empty key or an empty recipient switches the mail off and
+        | the proposal simply stays in the queue: a missing secret must
+        | degrade, never fail a contribution the person has already made.
         |
-        | An empty key switches the mail off and the proposal simply stays in the
-        | queue - the same shape as the GitHub token above, and for the same
-        | reason: a missing secret must degrade, never fail a contribution the
-        | person has already made.
-        |
-        | `notify_from` has to be a domain verified in the Resend account, or the
-        | API refuses the send. It is never the contributor's address: a
-        | contributor is a chosen pseudonym here and we do not hold their mail.
+        | Sender and recipient come from the environment only: this repository
+        | is public, no address is written in it. `notify_from` has to be on a
+        | domain verified in the Resend account.
         */
         'resend_key' => env('ODAC_RESEND_KEY', ''),
-        'notify_to' => env('ODAC_NOTIFY_TO', 'remi@tune.audio'),
-        'notify_from' => env('ODAC_NOTIFY_FROM', 'ODAC <odac@tune.audio>'),
+        'notify_to' => env('ODAC_NOTIFY_TO', ''),
+        'notify_from' => env('ODAC_NOTIFY_FROM', ''),
     ],
 ];

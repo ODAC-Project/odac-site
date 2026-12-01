@@ -7,37 +7,13 @@ import { useT } from "../i18n";
 
 const KINDS = ["new_device", "change", "comment"];
 
-/** The same proposal as a pre-filled GitHub issue, for people without a Mozaik Labs account. */
-function githubIssueUrl(
-    repo,
-    t,
-    { kind, device, deviceName, field, message, source },
-) {
-    const subject = device ? device.odac_id : deviceName || "…";
-    const title = `${t(`propose.kinds.${kind}`)} : ${subject}${field ? ` (${field})` : ""}`;
-    const body = [
-        device
-            ? `- ${t("propose.gh_device")} : https://odac.tune.audio/${device.odac_id}`
-            : `- ${t("propose.gh_device")} : ${deviceName || ""}`,
-        field ? `- ${t("propose.gh_field")} : \`${field}\`` : null,
-        `- ${t("propose.gh_source")} : ${source || ""}`,
-        "",
-        message || t("propose.gh_placeholder"),
-        "",
-        t("propose.gh_licence"),
-    ]
-        .filter((l) => l !== null)
-        .join("\n");
-    return `${repo}/issues/new?${new URLSearchParams({ title, body }).toString()}`;
-}
-
 export default function Propose({
     kind: initialKind,
     device,
     field,
     user,
-    signin_enabled: signinEnabled,
     signin_failed: signinFailed,
+    consent_missing: consentMissing,
     sent,
 }) {
     const { app } = usePage().props;
@@ -49,7 +25,8 @@ export default function Propose({
         device_name: "",
         message: "",
         source_url: "",
-        pseudonym: user?.name ?? "",
+        // Empty = published as `anonymous` (decision of 2026-11-25).
+        pseudonym: "",
         licence: false,
     });
     const d = form.data;
@@ -58,14 +35,9 @@ export default function Propose({
         typeof window !== "undefined"
             ? window.location.pathname + window.location.search
             : "/proposer";
-    const github = githubIssueUrl(app.github_url, t, {
-        kind: d.kind,
-        device,
-        deviceName: d.device_name,
-        field: d.field,
-        message: d.message,
-        source: d.source_url,
-    });
+    // Without an account: a pull request of one's own, as anyone can open
+    // one (docs/CONTRIBUTING.md). Never an issue: proposals arrive as PRs.
+    const contributing = `${app.github_url}/blob/main/docs/CONTRIBUTING.md`;
 
     const submit = (e) => {
         e.preventDefault();
@@ -87,6 +59,14 @@ export default function Propose({
                 >
                     <Icon name="check" className="mt-0.5 h-4 w-4 shrink-0" />
                     {t("propose.sent")}
+                </p>
+            )}
+            {consentMissing && (
+                <p
+                    className="mb-4 rounded-xl bg-amber-400/10 p-4 text-sm text-amber-200 ring-1 ring-inset ring-amber-400/30"
+                    role="alert"
+                >
+                    {t("propose.consent_missing")}
                 </p>
             )}
             {signinFailed && (
@@ -256,7 +236,8 @@ export default function Propose({
                                                 e.target.value,
                                             )
                                         }
-                                        maxLength={64}
+                                        maxLength={40}
+                                        placeholder={t("propose.pseudonym_ph")}
                                         className="mt-1 w-full rounded-lg border border-ink-600 bg-ink-900 px-3 py-2 text-ink-100"
                                     />
                                 </label>
@@ -290,9 +271,7 @@ export default function Propose({
                                         {t("propose.send")}
                                     </button>
                                     <span className="text-xs text-ink-400">
-                                        {t("propose.signed_as", {
-                                            name: user.name,
-                                        })}
+                                        {t("propose.signed_in")}
                                     </span>
                                 </div>
                             </>
@@ -302,16 +281,14 @@ export default function Propose({
                                     {t("propose.need_account")}
                                 </p>
                                 <div className="mt-3 flex flex-wrap gap-2">
-                                    {signinEnabled && (
-                                        <a
-                                            href={`/connexion/mozaiklabs?return=${encodeURIComponent(returnTo)}`}
-                                            className="inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
-                                        >
-                                            {t("propose.signin")}
-                                        </a>
-                                    )}
                                     <a
-                                        href={github}
+                                        href={`/connexion/mozaiklabs?return=${encodeURIComponent(returnTo)}`}
+                                        className="inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
+                                    >
+                                        {t("propose.signin")}
+                                    </a>
+                                    <a
+                                        href={contributing}
                                         rel="noopener"
                                         target="_blank"
                                         className="inline-flex items-center gap-2 rounded-lg border border-ink-600 px-4 py-2 text-ink-200 hover:border-accent-400/60 hover:text-accent-300"
@@ -320,14 +297,19 @@ export default function Propose({
                                             name="github"
                                             className="h-4 w-4"
                                         />
-                                        {t("propose.via_github")}
+                                        {t("propose.via_pr")}
                                     </a>
                                 </div>
-                                {!signinEnabled && (
-                                    <p className="mt-2 text-xs text-ink-400">
-                                        {t("propose.signin_soon")}
-                                    </p>
-                                )}
+                                <p className="mt-2 text-xs text-ink-400">
+                                    {t("propose.legal_links_before")}{" "}
+                                    <Link href="/conditions" className="underline">
+                                        {t("footer.terms")}
+                                    </Link>
+                                    {" · "}
+                                    <Link href="/confidentialite" className="underline">
+                                        {t("footer.privacy")}
+                                    </Link>
+                                </p>
                             </div>
                         )}
                     </form>

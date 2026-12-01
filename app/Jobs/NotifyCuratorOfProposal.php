@@ -21,15 +21,19 @@ use Illuminate\Support\Facades\Log;
  * qui accepte un envoi sans prevenir personne est un formulaire qui perd des
  * contributions.
  *
- * Il part APRES ForwardProposalToGitHub, en chaine, pour que le lien vers
- * l'issue soit deja connu quand le courriel est redige. Le relais GitHub
+ * Il part APRES OpenProposalPullRequest, en chaine, pour que le lien vers la
+ * PR du robot soit deja connu quand le courriel est redige. Le relais GitHub
  * n'echoue jamais en levant : il journalise et rend la main, donc la chaine
  * n'est pas interrompue quand le jeton manque ou que l'API refuse.
  *
- * CE QUE LE COURRIEL NE PORTE JAMAIS : l'identifiant de compte Mozaik Labs
+ * CE QUE LE COURRIEL NE PORTE JAMAIS : l'identifiant recu de mozaiklabs.fr
  * (`author_id`, opaque) et aucune adresse de contributeur - nous n'en tenons
- * pas. Le contributeur est un pseudonyme choisi, comme dans l'issue et comme
- * dans le depot.
+ * pas. Le contributeur est son pseudonyme s'il en a choisi un, `anonymous`
+ * sinon, comme dans la PR et comme dans le depot.
+ *
+ * Expediteur et destinataire viennent de l'environnement (ODAC_NOTIFY_FROM,
+ * ODAC_NOTIFY_TO) : le depot est public, aucune adresse n'y est ecrite. L'un
+ * des deux vide : aucun envoi, comme sans cle.
  */
 class NotifyCuratorOfProposal implements ShouldQueue
 {
@@ -41,11 +45,12 @@ class NotifyCuratorOfProposal implements ShouldQueue
     {
         $key = (string) config('odac.proposals.resend_key');
         $to = (string) config('odac.proposals.notify_to');
+        $from = (string) config('odac.proposals.notify_from');
         $proposal = OdacProposal::find($this->proposalId);
 
         // Une cle vide n'est pas une panne : la proposition reste dans la file.
         // `notified_at` garde contre un second envoi si la file rejoue.
-        if ($key === '' || $to === '' || ! $proposal || $proposal->notified_at) {
+        if ($key === '' || $to === '' || $from === '' || ! $proposal || $proposal->notified_at) {
             return;
         }
 
@@ -53,7 +58,7 @@ class NotifyCuratorOfProposal implements ShouldQueue
             ->acceptJson()
             ->timeout(15)
             ->post('https://api.resend.com/emails', [
-                'from' => (string) config('odac.proposals.notify_from'),
+                'from' => $from,
                 'to' => [$to],
                 'subject' => self::subject($proposal),
                 'text' => self::body($proposal),
@@ -86,7 +91,7 @@ class NotifyCuratorOfProposal implements ShouldQueue
     public static function body(OdacProposal $p): string
     {
         $l = [];
-        $l[] = "Une proposition est arrivee sur odac.tune.audio, de {$p->author_pseudonym} (compte Mozaik Labs).";
+        $l[] = "Une proposition est arrivee sur odac.tune.audio, signee {$p->publicAuthor()} (compte Mozaik Labs).";
         $l[] = '';
         $l[] = 'Genre      : '.$p->kind;
         if ($p->odac_id) {
@@ -104,10 +109,10 @@ class NotifyCuratorOfProposal implements ShouldQueue
         $l[] = 'Licence    : acceptee le '.$p->licence_agreed_at->toDateString().' (CC BY-SA 4.0 pour les donnees)';
 
         // Le lien que Remi a demande : ce qu'il y a a valider, quand ca existe.
-        if ($p->github_issue_url) {
-            $l[] = 'A valider  : '.$p->github_issue_url;
+        if ($p->github_pr_url) {
+            $l[] = 'A valider  : '.$p->github_pr_url;
         } else {
-            $l[] = 'A valider  : rien sur GitHub pour l\'instant - la proposition attend dans la file du site.';
+            $l[] = 'A valider  : aucune PR pour l\'instant (pas de jeton du robot, ou GitHub a refuse) - la proposition attend dans la file du site.';
             $l[] = '             (php artisan odac:proposals, ou la console du curateur)';
         }
 

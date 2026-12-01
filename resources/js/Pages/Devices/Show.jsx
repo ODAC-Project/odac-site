@@ -5,7 +5,7 @@ import Layout from '../../Components/Layout';
 import { Badge, Card, CardTitle, IdentityBadge, KindBadge, LevelBadge } from '../../Components/ui';
 import FieldName from '../../Components/FieldName';
 import Value from '../../Components/Value';
-import SignalPath, { proposeHref } from '../../Components/SignalPath';
+import SignalPath, { proposeHref, useProposalsOpen } from '../../Components/SignalPath';
 import LevelLadder from '../../Components/LevelLadder';
 import { useT } from '../../i18n';
 
@@ -95,6 +95,7 @@ function Contested({ row, familyNames, proofOf }) {
 export default function Show({ sheet, family_names: familyNames, completeness }) {
     const { app } = usePage().props;
     const { t, date } = useT();
+    const proposalsOpen = useProposalsOpen();
     const { identity, proofs, summary, open_doubt: doubt } = sheet;
     const rows = Object.fromEntries(summary.map((r) => [r.field, r]));
     const contributeHref = app.contribute_url ?? '/contribute';
@@ -204,6 +205,7 @@ export default function Show({ sheet, family_names: familyNames, completeness })
                 <LevelLadder identity={identity} completeness={completeness} />
             </section>
 
+            {proposalsOpen && (
             <Card className="mt-4 flex flex-wrap items-center justify-between gap-3 p-4 sm:p-5">
                 <p className="text-sm text-ink-300">{t('sheet.propose_intro')}</p>
                 <div className="flex flex-wrap gap-2">
@@ -215,6 +217,7 @@ export default function Show({ sheet, family_names: familyNames, completeness })
                     </Link>
                 </div>
             </Card>
+            )}
 
             <Card className="mt-6 overflow-hidden">
                 <CardTitle className="border-b border-ink-700/60 px-5 py-4">{t('sheet.summary_all')}</CardTitle>
@@ -241,9 +244,11 @@ export default function Show({ sheet, family_names: familyNames, completeness })
                                 ) : (
                                     !row.contested && <span className="text-rose-300">{t('sheet.no_proof')}</span>
                                 )}
-                                <Link href={proposeHref(identity.odac_id, row.field)} className="ml-2 text-xs text-ink-500 hover:text-accent-300" title={t('sheet.correct_this')}>
-                                    {t('sheet.correct')}
-                                </Link>
+                                {proposalsOpen && (
+                                    <Link href={proposeHref(identity.odac_id, row.field)} className="ml-2 text-xs text-ink-500 hover:text-accent-300" title={t('sheet.correct_this')}>
+                                        {t('sheet.correct')}
+                                    </Link>
+                                )}
                             </dd>
                         </div>
                     ))}

@@ -51,7 +51,7 @@ function Sidebar({ onNavigate }) {
 
             <nav aria-label={t('nav.main')} className="flex-1 overflow-y-auto px-3 py-4">
                 <ul className="space-y-1">
-                    {NAV.map((item) => {
+                    {NAV.filter((item) => item.key !== 'propose' || app.proposals_open).map((item) => {
                         const active = isActive(url, item.href);
                         return (
                             <li key={item.key}>
@@ -107,6 +107,11 @@ function Sidebar({ onNavigate }) {
 
             <div className="border-t border-ink-700/70 px-5 py-3 text-[11px] leading-relaxed text-ink-500">
                 <p>{t('footer.licence')}</p>
+                <p>
+                    <Link href="/conditions" onClick={onNavigate} className="hover:text-ink-300">{t('footer.terms')}</Link>
+                    {' · '}
+                    <Link href="/confidentialite" onClick={onNavigate} className="hover:text-ink-300">{t('footer.privacy')}</Link>
+                </p>
                 {snapshot?.date && <p>{t('footer.updated', { date: date(snapshot.date) })}</p>}
             </div>
         </div>

@@ -10,10 +10,14 @@ use Illuminate\Support\Facades\Schema;
  * Free-text proposals from people signed in with a Mozaik Labs account: a new
  * device, a correction, or a comment on a record. They are NOT data: a curator
  * reads them and turns what holds up into a claim file in the BDD, with its
- * source. Each one is forwarded to the BDD's GitHub issues when a token is set.
+ * source. Each one becomes a pull request on the BDD, opened by the ODAC robot
+ * account, once the robot's token is set.
  *
- * Who wrote it is kept as the account's opaque id and the pseudonym the person
- * chose to be shown under; no e-mail address is stored or forwarded.
+ * Who wrote it is kept as the opaque identifier mozaiklabs.fr makes for ODAC
+ * (not the account number) and, only if the person chose one, a pseudonym:
+ * without one the contribution is published as `anonymous`. No name and no
+ * e-mail address is received, stored or forwarded. The consent itself is kept
+ * on mozaiklabs.fr; `consent_version` says which text the person had accepted.
  */
 return new class extends Migration
 {
@@ -27,11 +31,12 @@ return new class extends Migration
             $table->string('device_name')->nullable(); // a new device, in the person's words
             $table->text('message');
             $table->string('source_url', 2048)->nullable();
-            $table->string('author_id');             // Mozaik Labs account id (opaque)
-            $table->string('author_pseudonym', 64);
+            $table->string('author_id');             // ODAC identifier from mozaiklabs.fr (opaque)
+            $table->string('author_pseudonym', 64)->nullable(); // null = published as `anonymous`
+            $table->string('consent_version', 64)->nullable();  // the text accepted on mozaiklabs.fr
             $table->timestamp('licence_agreed_at');
             $table->string('status', 16)->default('new');
-            $table->string('github_issue_url')->nullable();
+            $table->string('github_pr_url')->nullable();
             $table->timestamps();
         });
     }

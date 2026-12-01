@@ -12,16 +12,18 @@ beforeEach(function () {
     $this->dist = odac_publish(odac_tmp_dir('dist'), odac_demo_jsonl());
     $this->artisan('odac:ingest', ['--source' => $this->dist['dir']])->assertSuccessful();
     config([
-        'odac.mozaik.secret' => 'secret-de-test',
+        'odac.proposals_open' => true,
+        'odac.legal.validated' => true,
         'odac.proposals.github_token' => '',
         'odac.proposals.resend_key' => '',
     ]);
+    Http::preventStrayRequests();
     $this->withoutMiddleware(ValidateCsrfToken::class);
 });
 
 function sheet_signed_in(): array
 {
-    return ['mozaik_user' => ['sub' => '42', 'name' => 'Rémi']];
+    return ['mozaik_user' => ['sub' => 'odac_0123456789abcdef', 'consent_version' => 'v-test']];
 }
 
 /** Une saisie valide minimale : une source, et un seul fait. */
@@ -103,7 +105,27 @@ it('stores the sheet with its source inside the payload', function () {
         ->and($p->payload['_source']['quote'])->toContain('44.1kHz to 768kHz')
         ->and($p->payload['_source']['names_subject'])->toBeTrue()
         // L'adresse du contributeur n'existe pas : seul un identifiant opaque.
-        ->and($p->author_id)->toBe('42');
+        ->and($p->author_id)->toBe('odac_0123456789abcdef')
+        ->and($p->consent_version)->toBe('v-test');
+});
+
+it('signs the sheet anonymous when no pseudonym is given', function () {
+    $this->withSession(sheet_signed_in())
+        ->post('/proposer/fiche', sheet_payload(['pseudonym' => '']))
+        ->assertRedirect();
+    expect(OdacProposal::sole()->author_pseudonym)->toBeNull()
+        ->and(OdacProposal::sole()->publicAuthor())->toBe('anonymous');
+});
+
+it('sends no mail while no recipient is configured', function () {
+    config(['odac.proposals.resend_key' => 'cle-de-test', 'odac.proposals.notify_to' => '', 'odac.proposals.notify_from' => 'ODAC <odac@exemple.test>']);
+    Http::fake();
+    $p = OdacProposal::create([
+        'kind' => 'comment', 'message' => 'x', 'author_id' => '1',
+        'author_pseudonym' => null, 'licence_agreed_at' => now(),
+    ]);
+    (new NotifyCuratorOfProposal($p->id))->handle();
+    Http::assertNothingSent();
 });
 
 it('is a change, not a new device, when it names a sheet', function () {
@@ -124,7 +146,11 @@ it('drops a field nobody filled in rather than storing an empty one', function (
 });
 
 it('mails the curator through Resend, with the pseudonym and never the account id', function () {
-    config(['odac.proposals.resend_key' => 'cle-de-test', 'odac.proposals.notify_to' => 'remi@tune.audio']);
+    config([
+        'odac.proposals.resend_key' => 'cle-de-test',
+        'odac.proposals.notify_to' => 'curateur@exemple.test',
+        'odac.proposals.notify_from' => 'ODAC <odac@exemple.test>',
+    ]);
     Http::fake(['api.resend.com/*' => Http::response(['id' => 'msg_1'], 200)]);
 
     $p = OdacProposal::create([
@@ -144,7 +170,8 @@ it('mails the curator through Resend, with the pseudonym and never the account i
         $corps = $request->data();
 
         return $request->url() === 'https://api.resend.com/emails'
-            && $corps['to'] === ['remi@tune.audio']
+            && $corps['to'] === ['curateur@exemple.test']
+            && $corps['from'] === 'ODAC <odac@exemple.test>'
             && str_contains($corps['subject'], 'Correction')
             && str_contains($corps['text'], 'un-pseudonyme')
             && str_contains($corps['text'], 'pcm_max_hz')
@@ -167,7 +194,11 @@ it('sends nothing, and keeps the proposal, when no Resend key is set', function 
 });
 
 it('does not mail twice if the queue replays the job', function () {
-    config(['odac.proposals.resend_key' => 'cle-de-test']);
+    config([
+        'odac.proposals.resend_key' => 'cle-de-test',
+        'odac.proposals.notify_to' => 'curateur@exemple.test',
+        'odac.proposals.notify_from' => 'ODAC <odac@exemple.test>',
+    ]);
     Http::fake(['api.resend.com/*' => Http::response(['id' => 'msg_1'], 200)]);
     $p = OdacProposal::create([
         'kind' => 'comment', 'message' => 'x', 'author_id' => '1',
@@ -186,6 +217,6 @@ it('says in the mail that there is nothing to validate on GitHub yet', function 
     ]);
     expect(NotifyCuratorOfProposal::body($p))->toContain('attend dans la file du site');
 
-    $p->update(['github_issue_url' => 'https://github.com/x/y/issues/3']);
-    expect(NotifyCuratorOfProposal::body($p->fresh()))->toContain('issues/3');
+    $p->update(['github_pr_url' => 'https://github.com/x/y/pull/3']);
+    expect(NotifyCuratorOfProposal::body($p->fresh()))->toContain('pull/3');
 });

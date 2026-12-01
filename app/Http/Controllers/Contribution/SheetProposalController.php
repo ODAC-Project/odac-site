@@ -5,7 +5,7 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\ForwardProposalToGitHub;
+use App\Jobs\OpenProposalPullRequest;
 use App\Jobs\NotifyCuratorOfProposal;
 use App\Models\OdacDevice;
 use App\Models\OdacProposal;
@@ -30,14 +30,12 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
  * des chiffres sans source, que le catalogue doit ensuite refuser. Celui-ci
  * recolte dans l'ordre ou le validateur lit.
  *
- * OU VA LA SOUMISSION, et c'est une decision de Remi du 01/12 : dans la file de
- * moderation du site d'abord, avec un courriel au curateur ; la PR vient
- * ensuite. La raison n'est pas un doute sur le mecanisme - `ODAC/DECISIONS.md`
- * du 25/11 a tranche « une PR, pas une issue », parce que la validation
- * automatique est ce qui distingue ODAC d'OPRA - mais un ordre de livraison :
- * le compte robot vient en dernier, apres le fichier LICENSE, donc le jeton
- * d'ecriture n'existe pas encore. Le jour ou il existe, le meme enregistrement
- * part en PR sans que ce formulaire change.
+ * OU VA LA SOUMISSION : dans la file du site, avec un courriel au curateur,
+ * puis en PR ouverte par le compte robot d'ODAC (decision du 25/11 : « une PR,
+ * pas une issue »). La fiche structuree ET sa citation partent dans la PR
+ * (OpenProposalPullRequest), dans le fichier et dans la description. Tant que
+ * le jeton du robot n'existe pas, la proposition attend dans la file et le
+ * courriel le dit ; ce formulaire ne change pas le jour ou il existe.
  */
 class SheetProposalController extends Controller
 {
@@ -61,9 +59,9 @@ class SheetProposalController extends Controller
             'device' => $device,
             'fields' => FieldForm::fields(),
             'inputs' => FieldForm::INPUTS,
-            'user' => $request->session()->get('mozaik_user'),
-            'signin_enabled' => (string) config('odac.mozaik.secret') !== '',
-            'signin_failed' => (bool) $request->session()->get('mozaik_error'),
+            'user' => ProposalController::signedIn($request),
+            'signin_failed' => $request->session()->get('mozaik_error') === 'signin',
+            'consent_missing' => $request->session()->get('mozaik_error') === 'consent',
             'sent' => $request->session()->get('proposal_sent'),
         ])->toResponse($request);
         // Par personne (qui est connecte, ce qui vient d'etre envoye).
@@ -86,7 +84,7 @@ class SheetProposalController extends Controller
             'source_names_subject' => ['required', 'boolean'],
             'read_on' => ['required', 'date', 'before_or_equal:today'],
             'message' => ['nullable', 'string', 'max:5000'],
-            'pseudonym' => ['required', 'string', 'max:64'],
+            'pseudonym' => OdacProposal::PSEUDONYM_RULES,
             'licence' => ['accepted'],
         ], FieldForm::rules()));
 
@@ -116,12 +114,13 @@ class SheetProposalController extends Controller
             'message' => trim((string) ($data['message'] ?? '')),
             'source_url' => $data['source_url'],
             'author_id' => (string) $user['sub'],
-            'author_pseudonym' => trim($data['pseudonym']),
+            'author_pseudonym' => OdacProposal::cleanPseudonym($data['pseudonym'] ?? null),
+            'consent_version' => $user['consent_version'] ?? null,
             'licence_agreed_at' => now(),
         ]);
 
         // Meme ordre que pour une proposition en texte : relayer, puis prevenir.
-        ForwardProposalToGitHub::dispatch($proposal->id)->afterResponse();
+        OpenProposalPullRequest::dispatch($proposal->id)->afterResponse();
         NotifyCuratorOfProposal::dispatch($proposal->id)->afterResponse();
 
         return redirect('/proposer/fiche'.($proposal->odac_id ? '?device='.urlencode($proposal->odac_id) : ''))

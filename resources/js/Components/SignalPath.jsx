@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { Badge } from "./ui";
 import Value from "./Value";
 import { useT } from "../i18n";
@@ -48,6 +48,11 @@ const ALWAYS = new Set([
 ]);
 const INPUT_FIELDS = ["pcm_max_hz", "bits", "dsd_max", "dop_max"];
 
+/** False while /proposer answers 404 (config odac.proposals_open, legal texts not validated). */
+export function useProposalsOpen() {
+    return Boolean(usePage().props.app?.proposals_open);
+}
+
 export function proposeHref(odacId, field, type = "change") {
     const q = new URLSearchParams({ type, device: odacId });
     if (field) q.set("field", field);
@@ -56,6 +61,7 @@ export function proposeHref(odacId, field, type = "change") {
 
 function Item({ field, row, odacId, familyNames, proofOf }) {
     const { t } = useT();
+    const open = useProposalsOpen();
     const missing = !row;
     return (
         <li
@@ -75,7 +81,11 @@ function Item({ field, row, odacId, familyNames, proofOf }) {
                 )}
             </div>
             <div className="mt-0.5 break-words text-sm font-medium text-ink-100">
-                {missing ? (
+                {missing && !open ? (
+                    <span className="text-sm font-normal text-ink-400">
+                        {t("path.unknown")}
+                    </span>
+                ) : missing ? (
                     <Link
                         href={proposeHref(odacId, field)}
                         className="text-sm font-normal text-ink-400 hover:text-accent-300"
@@ -120,6 +130,7 @@ function Stage({ n, title, why, children }) {
 
 export default function SignalPath({ rows, odacId, familyNames }) {
     const { t, has } = useT();
+    const open = useProposalsOpen();
     // inputs.<interface>.<field> -> { interface: { field: row } }
     const inputs = {};
     for (const [key, row] of Object.entries(rows)) {
@@ -131,7 +142,11 @@ export default function SignalPath({ rows, odacId, familyNames }) {
     return (
         <ol className="mt-2">
             <Stage n={1} title={t("path.inputs")} why={t("path.why_inputs")}>
-                {interfaces.length === 0 ? (
+                {interfaces.length === 0 && !open ? (
+                    <span className="text-sm text-ink-400">
+                        {t("path.no_inputs")}
+                    </span>
+                ) : interfaces.length === 0 ? (
                     <Link
                         href={proposeHref(odacId, "inputs")}
                         className="text-sm text-ink-400 hover:text-accent-300"

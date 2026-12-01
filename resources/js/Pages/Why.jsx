@@ -2,6 +2,7 @@
 import { Link } from "@inertiajs/react";
 import Icon from "../Components/Icon";
 import Layout from "../Components/Layout";
+import { useProposalsOpen } from "../Components/SignalPath";
 import { Card, CardTitle, PageHeader } from "../Components/ui";
 import { useT } from "../i18n";
 
@@ -11,6 +12,7 @@ import { useT } from "../i18n";
  */
 export default function Why({ figures }) {
     const { t, number } = useT();
+    const proposalsOpen = useProposalsOpen();
     const totals = figures?.totals ?? {};
     const levels = figures?.levels ?? {};
     const identity = figures?.identity ?? {};
@@ -90,12 +92,14 @@ export default function Why({ figures }) {
                     ))}
                 </ul>
                 <div className="mt-5 flex flex-wrap gap-2">
+                    {proposalsOpen && (
                     <Link
                         href="/proposer?type=new_device"
                         className="rounded-lg bg-accent-400 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-accent-300"
                     >
                         {t("why.cta_new")}
                     </Link>
+                    )}
                     <Link
                         href="/devices"
                         className="rounded-lg border border-ink-600 px-4 py-2 text-sm text-ink-200 hover:border-accent-400/60 hover:text-accent-300"

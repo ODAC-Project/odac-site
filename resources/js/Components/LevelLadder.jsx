@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Link } from "@inertiajs/react";
 import Icon from "./Icon";
-import { proposeHref } from "./SignalPath";
+import { proposeHref, useProposalsOpen } from "./SignalPath";
 import { useT } from "../i18n";
 
 /**
@@ -18,6 +18,7 @@ import { useT } from "../i18n";
  */
 export default function LevelLadder({ identity, completeness }) {
     const { t, field } = useT();
+    const open = useProposalsOpen();
     const steps = [
         { key: "identity", done: identity.identified, missing: [] },
         {
@@ -66,6 +67,7 @@ export default function LevelLadder({ identity, completeness }) {
                             <ul className="mt-1 flex flex-wrap gap-1.5">
                                 {s.missing.map((f) => (
                                     <li key={f}>
+                                        {open ? (
                                         <Link
                                             href={proposeHref(
                                                 identity.odac_id,
@@ -75,6 +77,11 @@ export default function LevelLadder({ identity, completeness }) {
                                         >
                                             {field(f) || f}
                                         </Link>
+                                        ) : (
+                                            <span className="inline-block rounded-md bg-amber-400/10 px-2 py-0.5 text-xs text-amber-200 ring-1 ring-inset ring-amber-400/30">
+                                                {field(f) || f}
+                                            </span>
+                                        )}
                                     </li>
                                 ))}
                             </ul>

@@ -16,11 +16,11 @@ class ListProposals extends Command
     public function handle(): int
     {
         $rows = OdacProposal::query()
-            ->when(! $this->option('all'), fn ($q) => $q->whereNull('github_issue_url'))
+            ->when(! $this->option('all'), fn ($q) => $q->whereNull('github_pr_url'))
             ->latest()->limit(200)->get();
-        $this->table(['#', 'date', 'type', 'fiche / appareil', 'champ', 'par', 'message', 'issue'], $rows->map(fn ($p) => [
+        $this->table(['#', 'date', 'type', 'fiche / appareil', 'champ', 'par', 'message', 'PR'], $rows->map(fn ($p) => [
             $p->id, $p->created_at?->toDateString(), $p->kind, $p->odac_id ?? $p->device_name, $p->field,
-            $p->author_pseudonym, mb_strimwidth($p->message, 0, 60, '…'), $p->github_issue_url,
+            $p->publicAuthor(), mb_strimwidth($p->message, 0, 60, '…'), $p->github_pr_url,
         ])->all());
 
         return self::SUCCESS;
