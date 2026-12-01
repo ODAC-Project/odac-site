@@ -132,8 +132,14 @@ class NotifyCuratorOfProposal implements ShouldQueue
         if ($p->github_pr_url) {
             $l[] = 'À valider  : '.$p->github_pr_url;
         } else {
+            // NOMMER CE QUI EXISTE. Cette ligne renvoyait a « la console du
+            // curateur » : il n'y en a pas, et il n'y en a jamais eu - aucune
+            // route du site ne porte ce nom. Un courriel qui envoie vers une
+            // page imaginaire fait perdre plus de temps qu'un courriel qui ne
+            // dit rien.
             $l[] = 'À valider  : aucune PR pour l\'instant (pas de jeton du robot, ou GitHub a refusé) : la proposition attend dans la file du site.';
-            $l[] = '             (php artisan odac:proposals, ou la console du curateur)';
+            $l[] = '             La voir    : php artisan odac:proposals';
+            $l[] = '             La classer : php artisan odac:proposals --done='.$p->id;
         }
 
         if (is_array($p->payload) && $p->payload !== []) {
