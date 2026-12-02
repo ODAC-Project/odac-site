@@ -127,6 +127,26 @@ export default function Propose({
         // Un refus qu'on ne voit pas est une panne. La case est donc amenee
         // sous les yeux et prend le focus, pour que ce qui manque se designe
         // lui-meme.
+        // LE MEME REFUS EXISTAIT POUR L'APPAREIL, ET IL ETAIT PIRE. Mesure du
+        // 02/12, en ligne : sur /proposer, « Une correction » et « Un
+        // commentaire » exigent un appareil (ProposalController refuse
+        // `kind !== 'new_device'` sans odac_id), et le bouton d'envoi etait
+        // simplement desactive. On remplit les trois champs, on arrive en bas,
+        // et il n'y a rien a presser. Pas de message, pas de refus, pas de
+        // trace : un cul-de-sac que seul le code expliquait.
+        //
+        // Et `form.errors.odac_id`, que le serveur renvoie bien, n'etait rendu
+        // nulle part : meme en laissant partir la requete, le refus restait
+        // muet. Le bouton redevient donc cliquable, et c'est le clic qui
+        // prononce le refus, a l'endroit ou quelque chose manque.
+        if (needsDevice) {
+            form.setError("odac_id", "required");
+            const note = document.getElementById("odac-pick-device");
+            note?.scrollIntoView({ behavior: "smooth", block: "center" });
+            note?.focus({ preventScroll: true });
+            return;
+        }
+        form.clearErrors("odac_id");
         if (!d.licence) {
             form.setError("licence", "required");
             const case_ = document.getElementById("odac-licence");
@@ -269,7 +289,15 @@ export default function Propose({
                                 )}
                             </p>
                         ) : (
-                            <p className="rounded-lg border border-dashed border-ink-600 px-3 py-2 text-sm text-ink-300">
+                            <p
+                                id="odac-pick-device"
+                                tabIndex={-1}
+                                className={`rounded-lg border border-dashed px-3 py-2 text-sm ${
+                                    form.errors.odac_id
+                                        ? "border-rose-400 text-rose-200"
+                                        : "border-ink-600 text-ink-300"
+                                }`}
+                            >
                                 {t("propose.pick_device")}{" "}
                                 <Link
                                     href="/devices"
@@ -277,6 +305,11 @@ export default function Propose({
                                 >
                                     {t("nav.devices")}
                                 </Link>
+                                {form.errors.odac_id && (
+                                    <span className="mt-1 block text-xs text-rose-300">
+                                        {t("propose.device_needed")}
+                                    </span>
+                                )}
                             </p>
                         )}
 
@@ -377,9 +410,7 @@ export default function Propose({
                                 <div className="flex flex-wrap items-center gap-3">
                                     <button
                                         type="submit"
-                                        disabled={
-                                            form.processing || needsDevice
-                                        }
+                                        disabled={form.processing}
                                         className="rounded-lg bg-accent-400 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-accent-300 disabled:opacity-50"
                                     >
                                         {t("propose.send")}
