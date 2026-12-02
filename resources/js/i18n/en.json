@@ -24,6 +24,13 @@
         "why": "Why ODAC",
         "propose": "Contribute"
     },
+    "account": {
+        "signin": "Sign in",
+        "signout": "Sign out",
+        "anonymous": "anonymous",
+        "menu": "Your Tune Audio account",
+        "signed_in_as": "Signed in as"
+    },
     "footer": {
         "licence": "ODAC data, CC BY-SA 4.0",
         "updated": "Updated {date}",
@@ -74,7 +81,7 @@
         "about_1": "What a DAC really accepts (sample rates, native DSD or DoP, what each input lets through) is scattered today across makers' spec sheets, manuals, forums and measurements. Players and listeners alike often have to guess. ODAC gathers these facts in one place, readable by everyone and by software.",
         "about_2": "Every fact carries its evidence: the source that establishes it, quoted and dated. When two sources disagree, both values stay visible with their weight. When nobody knows yet, the question is asked openly instead of leaving an empty cell.",
         "about_3": "A record is judged on two separate measures. Identification says whether a player can recognise the device, by its USB identity or by a match established by a person. Completeness says what is known about it: level 2, what it accepts; level 3, what it does inside. Each says what the next contribution would let a player decide.",
-        "about_4": "Like Wikipedia or MusicBrainz, ODAC is a commons: the data is licensed CC BY-SA 4.0 and the code Apache 2.0. The project is stewarded by Mozaiklabs together with the community, and stays open to any sourced contribution."
+        "about_4": "Like Wikipedia or MusicBrainz, ODAC is a commons: the data is licensed CC BY-SA 4.0 and the code Apache 2.0. The project is stewarded by Tune Audio together with the community, and stays open to any sourced contribution."
     },
     "kinds": {
         "dac": "Converter (DAC)",
@@ -491,10 +498,9 @@
         "licence": "I agree that my contribution is published under CC BY-SA 4.0 and confirm it does not copy protected text beyond short quoted excerpts.",
         "licence_needed": "Agreeing to the licence is required.",
         "send": "Send the proposal",
-        "signout": "Sign out",
-        "need_account": "To send a proposal from this site, sign in with your Mozaik Labs account: consent is given and kept there. Prefer GitHub? Open a pull request yourself, following the contribution guide.",
-        "signin": "Sign in with Mozaik Labs",
-        "signin_failed": "The Mozaik Labs sign-in did not complete. Try again.",
+        "need_account": "To send a proposal from this site, sign in with your Tune Audio account: consent is given and kept there. Prefer GitHub? Open a pull request yourself, following the contribution guide.",
+        "signin": "Sign in with Tune Audio",
+        "signin_failed": "The Tune Audio sign-in did not complete. Try again.",
         "sent": "Thank you, your proposal is recorded. A curator will read it and turn it into a sheet or a sourced proof.",
         "after_title": "What happens next",
         "after_1": "Your proposal is recorded and passed on to the ODAC curators. Once reviewed and accepted, it is published in the open database on GitHub, under your pseudonym or “anonymous”.",
@@ -505,9 +511,9 @@
         "good_2": "A source anyone can read, preferably the maker's.",
         "good_3": "What the source says, not what one infers from it.",
         "pseudonym_ph": "anonymous",
-        "signed_in": "Signed in with your Mozaik Labs account. This site receives neither your name nor your address.",
+        "signed_in": "Signed in with your Tune Audio account. This site receives neither your name nor your address.",
         "via_pr": "Contribute with a pull request",
-        "consent_missing": "Consent was not given on mozaiklabs.fr: without it no proposal can be sent. You can start again at any time.",
+        "consent_missing": "Consent was not given: without it no proposal can be sent. You can start again at any time.",
         "legal_links_before": "Before sending, read:"
     }
 }

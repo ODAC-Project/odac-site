@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Support\Odac\MozaikOAuth;
 use App\Support\Odac\Query;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -73,12 +74,42 @@ class MozaikAuthController extends Controller
         return redirect($return);
     }
 
+    /**
+     * What the account chip shows, and nothing more.
+     *
+     * The reading pages have NO SESSION — that is what keeps them in a shared
+     * cache (bootstrap/app.php). So the chip cannot be rendered into their
+     * HTML: it would make every page personal, and the cache would hand one
+     * person's state to the next visitor. It asks here instead, after the page
+     * has loaded, and the cached HTML stays the same for everyone.
+     *
+     * `no-store`: this answer is about one person and must never be kept.
+     */
+    public function state(Request $request): JsonResponse
+    {
+        return response()->json([
+            'signed_in' => self::user($request) !== null,
+            // The pseudonym last published under, remembered when a proposal
+            // was sent. Never the identifier: it stays in the session.
+            'pseudonym' => $request->session()->get('odac_pseudonym'),
+            // The chip lives on pages that have no session and therefore no
+            // CSRF token in their HTML. Signing out is a POST and must stay
+            // one, so the token travels with the state, from the one place
+            // that has a session to give it. Same origin only: a cross-origin
+            // caller cannot read this answer.
+            'token' => csrf_token(),
+        ])->header('Cache-Control', 'no-store, private');
+    }
+
     public function logout(Request $request): RedirectResponse
     {
         $request->session()->forget('mozaik_user');
         $request->session()->regenerate();
 
-        return redirect('/proposer');
+        // PAS vers /proposer : cette adresse rend 404 des que la contribution
+        // est fermee, et la pastille propose la sortie depuis n'importe quelle
+        // page. On revient d'ou l'on venait, et l'accueil sinon.
+        return redirect(self::safeReturn((string) $request->input('return', '/'), '/'));
     }
 
     /**
@@ -101,9 +132,9 @@ class MozaikAuthController extends Controller
     }
 
     /** Only a path on this site: never an open redirect. */
-    public static function safeReturn(string $return): string
+    public static function safeReturn(string $return, string $defaut = '/proposer'): string
     {
-        return preg_match('#^/(?!/)[^\s\\\\]*$#', $return) ? $return : '/proposer';
+        return preg_match('#^/(?!/)[^\s\\\\]*$#', $return) ? $return : $defaut;
     }
 
     private static function failed(string $return): RedirectResponse

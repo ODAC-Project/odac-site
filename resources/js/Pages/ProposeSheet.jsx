@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Link, useForm } from "@inertiajs/react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "../Components/Icon";
 import Layout from "../Components/Layout";
 import { Card, CardTitle, PageHeader } from "../Components/ui";
@@ -118,9 +118,83 @@ export default function ProposeSheet({
         Object.entries(fields).filter(([, c]) => c.level === n),
     ]);
 
+    // LE MEME TRAITEMENT QUE LE FORMULAIRE EN TEXTE, et il compte davantage
+    // ici : c'est la page ou l'on tape le plus - une source, sa citation, une
+    // date, puis jusqu'a douze champs et les plafonds par entree. Perdre cela
+    // en allant se connecter coute un quart d'heure a quelqu'un qui venait
+    // rendre service.
+    // Comme pour le formulaire en texte : un brouillon appartient a la page ou
+    // il a ete ecrit. Restaurer a l'aveugle ecrasait `odac_id`, qui vient de
+    // l'adresse, et une fiche ouverte pour l'appareil B aurait vise A.
+    const BROUILLON = "odac:propose-fiche";
+    const cible = device?.odac_id ?? "";
+    const vientDePartir = useRef(false);
+    useEffect(() => {
+        try {
+            const brut = window.sessionStorage.getItem(BROUILLON);
+            if (!brut) return;
+            const { _cible, ...contenu } = JSON.parse(brut);
+            if (_cible !== cible) return;
+            form.setData((d) => ({ ...d, ...contenu }));
+        } catch (e) {
+            // Un brouillon illisible n'est pas un brouillon.
+        }
+    }, []);
+    useEffect(() => {
+        if (vientDePartir.current) {
+            vientDePartir.current = false;
+
+            return;
+        }
+        try {
+            const { licence, ...garde } = form.data;
+            window.sessionStorage.setItem(BROUILLON, JSON.stringify({ ...garde, _cible: cible }));
+        } catch (e) {
+            // Stockage refuse : on ecrit sans filet, comme avant.
+        }
+    }, [form.data]);
+
+    // La confirmation est rendue tout en haut et le bouton d'envoi est tout en
+    // bas : avec `preserveScroll`, elle s'affichait hors de l'ecran.
+    const sentRef = useRef(null);
+    useEffect(() => {
+        if (sent) sentRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, [sent]);
+
     const envoyer = (e) => {
         e.preventDefault();
-        form.post("/proposer/fiche", { preserveScroll: true });
+        // La case de licence est controlee ici : un refus que la page sait
+        // prononcer ne doit pas coûter un aller-retour qui vide le formulaire.
+        // ET LA PERSONNE DOIT LE VOIR. Mesure du 02/12 : un envoi a ete tente,
+        // rien n'est arrive en base et le journal du serveur n'a enregistre
+        // AUCUNE erreur - parce que la requete n'est jamais partie. Ce refus
+        // est prononce ici, et son seul signe etait une ligne de douze pixels
+        // sous une case a cocher, loin du bouton qu'on venait de presser. Vu
+        // de la personne : « j'ai clique et il ne s'est rien passe ».
+        //
+        // Un refus qu'on ne voit pas est une panne. La case est donc amenee
+        // sous les yeux et prend le focus, pour que ce qui manque se designe
+        // lui-meme.
+        if (!d.licence) {
+            form.setError("licence", "required");
+            const case_ = document.getElementById("odac-licence-fiche");
+            case_?.scrollIntoView({ behavior: "smooth", block: "center" });
+            case_?.focus({ preventScroll: true });
+            return;
+        }
+        form.clearErrors("licence");
+        form.post("/proposer/fiche", {
+            preserveScroll: true,
+            preserveState: true,
+            onSuccess: () => {
+                vientDePartir.current = true;
+                try {
+                    window.sessionStorage.removeItem(BROUILLON);
+                } catch (e) {
+                    // rien a faire : le brouillon mourra avec l'onglet
+                }
+            },
+        });
     };
 
     return (
@@ -132,6 +206,7 @@ export default function ProposeSheet({
 
             {sent && (
                 <p
+                    ref={sentRef}
                     className="mb-4 flex items-start gap-2 rounded-xl bg-accent-400/10 p-4 text-sm text-accent-200 ring-1 ring-inset ring-accent-400/30"
                     role="status"
                 >
@@ -432,6 +507,7 @@ export default function ProposeSheet({
                                 <label className="flex items-start gap-2 text-sm text-ink-300">
                                     <input
                                         type="checkbox"
+                                        id="odac-licence-fiche"
                                         checked={d.licence}
                                         onChange={(e) =>
                                             form.setData("licence", e.target.checked)
@@ -462,7 +538,7 @@ export default function ProposeSheet({
                             <div className="rounded-lg bg-ink-800 p-4 text-sm">
                                 <p className="text-ink-200">{t("propose.need_account")}</p>
                                 <a
-                                    href={`/connexion/mozaiklabs?return=${encodeURIComponent(retour)}`}
+                                    href={`/connexion?return=${encodeURIComponent(retour)}`}
                                     className="mt-3 inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 font-semibold text-ink-950 hover:bg-accent-300"
                                 >
                                     {t("propose.signin")}

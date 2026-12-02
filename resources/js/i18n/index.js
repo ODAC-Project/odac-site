@@ -72,6 +72,19 @@ export function switchLocale(locale) {
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${COOKIE}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
     const url = new URL(window.location.href);
-    url.searchParams.delete('lang');
+    // `set`, NOT `delete`, AND THAT IS THE WHOLE FIX. Setting the cookie and
+    // then navigating to the SAME address asks the browser for a page it
+    // already holds: public pages are served `max-age=300, public`, so for
+    // five minutes it answers from its own cache without ever asking the
+    // server, and the language does not change. Measured on 2026-12-01:
+    // /contribute and /pourquoi are cached that way and the switch did
+    // nothing there, while /proposer - `no-store, private` - worked. The
+    // button looked broken on most of the site and fine on one page.
+    //
+    // A different address cannot be answered from the entry for the other
+    // language. The server reads `?lang` before the cookie, so the page that
+    // comes back is the right one, and the cookie set just above carries the
+    // choice to every later visit that has no parameter.
+    url.searchParams.set('lang', locale);
     window.location.assign(url.toString());
 }
