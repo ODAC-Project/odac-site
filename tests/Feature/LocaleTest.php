@@ -70,3 +70,36 @@ it('leaves the mirror untouched by language', function () {
     expect((string) $response->headers->get('Vary'))->not->toContain('Accept-Language')->not->toContain('Cookie');
     expect($response->json('fingerprint'))->toBe($this->dist['fingerprint']);
 });
+
+it('keeps the chosen language on the contribution page, where cookies are encrypted', function () {
+    config(['odac.proposals_open' => true, 'odac.legal.validated' => true]);
+
+    // LE COOKIE EST ECRIT EN CLAIR PAR LE BOUTON FR/EN, dans le navigateur.
+    // Les routes de contribution passent par EncryptCookies, qui essayait de le
+    // dechiffrer, echouait et le retirait de la requete : /proposer repartait
+    // en francais alors que les pages de lecture, elles, respectaient le choix.
+    // Mesure du 03/12/2026 : /contribute -> en, /pourquoi -> en, /proposer -> fr.
+    $this->withUnencryptedCookie('odac_lang', 'en')
+        ->get('/proposer', ['Accept-Language' => 'fr-FR,fr;q=0.9'])
+        ->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
+
+    // La page voisine, qui n'a jamais eu le probleme : les deux doivent
+    // repondre pareil, sinon la barre de navigation change de langue toute
+    // seule d'un onglet a l'autre.
+    $this->withUnencryptedCookie('odac_lang', 'en')
+        ->get('/contribute', ['Accept-Language' => 'fr-FR,fr;q=0.9'])
+        ->assertInertia(fn (Assert $page) => $page->where('locale', 'en'));
+});
+
+it('turns the language of a shared link into the remembered preference', function () {
+    // `?lang=en` etait lu par le serveur mais n'ecrivait rien, et les liens de
+    // la barre ne portent aucun parametre : la page suivante retombait sur
+    // Accept-Language. C'est le navigateur qui ecrit la preference, parce que
+    // le serveur, lui, ne pose deliberement aucun cookie sur les pages lues.
+    $i18n = file_get_contents(resource_path('js/i18n/index.js'));
+    $entree = file_get_contents(resource_path('js/app.jsx'));
+
+    expect($i18n)->toContain('export function rememberLocaleFromUrl()')
+        ->and($i18n)->toContain("new URLSearchParams(window.location.search).get('lang')")
+        ->and($entree)->toContain('rememberLocaleFromUrl();');
+});

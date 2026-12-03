@@ -2,7 +2,10 @@
 import '../css/app.css';
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
-import { translator } from './i18n';
+import { rememberLocaleFromUrl, translator } from './i18n';
+
+// Avant tout rendu : la langue d'un lien partage devient la preference.
+rememberLocaleFromUrl();
 
 createInertiaApp({
     title: (title) => (title ? `${title} · ODAC` : translator(document.documentElement.lang).t('meta.title_default')),
