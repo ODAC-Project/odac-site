@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { Link, router, usePage } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import { switchLocale, useT } from '../i18n';
 import Icon from './Icon';
@@ -156,13 +156,20 @@ export default function AccountChip({ compact = false }) {
                     )}
                 </div>
             ) : (
-                <Link
+                /* UNE BALISE a, PAS UN Link D'INERTIA, ET C'EST TOUTE LA CORRECTION.
+                   `/connexion` repond une redirection 302 vers mozaiklabs.fr.
+                   Un Link d'Inertia part en XHR et attend une reponse Inertia :
+                   il ne peut pas suivre une redirection vers un autre domaine,
+                   donc le clic ne faisait rien. Le bouton de /proposer, lui,
+                   est une balise a depuis le debut - d'ou un site ou la connexion
+                   marchait sur une page et nulle part ailleurs. */
+                <a
                     href={`/connexion?return=${encodeURIComponent(returnTo)}`}
                     className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm text-ink-200 hover:bg-ink-800 hover:text-ink-100"
                 >
                     <Icon name="account" className="h-[18px] w-[18px] shrink-0" />
                     {!compact && t('account.signin')}
-                </Link>
+                </a>
             )}
         </div>
     );
