@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { usePage } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import FieldName from '../Components/FieldName';
 import Icon from '../Components/Icon';
 import Layout from '../Components/Layout';
@@ -57,11 +57,29 @@ export default function Contribute({ missing }) {
                             ))}
                         </ul>
                     </Card>
-                    <Card className="border-dashed p-5">
-                        <div className="flex items-center gap-2">
-                            <CardTitle>{t('contribute.soon')}</CardTitle>
-                        </div>
-                        <p className="mt-1 text-sm text-ink-400">{t('contribute.soon_text')}</p>
+                    {/*
+                        LA VOIE SANS GIT, ET POURQUOI ELLE EST SOUS LE DRAPEAU.
+
+                        Cette carte a annonce pendant des semaines « Bientot : un
+                        formulaire ... il n'est pas encore ouvert », alors que
+                        /proposer repondait 200 en production. Un texte ecrit au
+                        futur ne se corrige pas tout seul le jour ou la chose
+                        existe : c'est `app.proposals_open` - le meme drapeau qui
+                        decide si /proposer rend 404 - qui dit maintenant lequel
+                        des deux textes s'affiche.
+                    */}
+                    <Card className={app.proposals_open ? 'p-5' : 'border-dashed p-5'}>
+                        <CardTitle>{t('contribute.form')}</CardTitle>
+                        {app.proposals_open ? (
+                            <>
+                                <p className="mt-1 text-sm text-ink-300">{t('contribute.form_text')}</p>
+                                <Link href="/proposer" className="mt-4 inline-flex items-center gap-2 rounded-lg bg-accent-400 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-accent-300">
+                                    {t('contribute.form_cta')}
+                                </Link>
+                            </>
+                        ) : (
+                            <p className="mt-1 text-sm text-ink-400">{t('contribute.form_closed')}</p>
+                        )}
                     </Card>
                     {missing.length > 0 && (
                         <Card className="p-5">
