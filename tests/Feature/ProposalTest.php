@@ -452,3 +452,39 @@ it('keeps /contribute answering, because three pages still link to it', function
     // Devices/Show.jsx, Health.jsx and Home.jsx would all 404.
     $this->get('/contribute')->assertSuccessful();
 });
+
+it('refuses a comment that names no device, and says which field is missing', function () {
+    // La regle du serveur, qui existait deja : une correction et un
+    // commentaire se rattachent a un appareil. Elle est ecrite ici pour que
+    // la page ait quelque chose a refleter.
+    $this->withoutMiddleware(ValidateCsrfToken::class)
+        ->withSession(odac_signed_in())
+        ->post('/proposer', ['kind' => 'comment', 'message' => 'Un commentaire assez long.', 'licence' => '1'])
+        ->assertSessionHasErrors('odac_id');
+    expect(OdacProposal::count())->toBe(0);
+});
+
+it('never leaves the send button dead when no device is named', function () {
+    // LE DEFAUT QUE CECI GARDE. Mesure du 02/12 en ligne : sur /proposer,
+    // « Une correction » et « Un commentaire » n'ont pas d'appareil, et le
+    // bouton portait `disabled={form.processing || needsDevice}`. On
+    // choisissait, on remplissait les trois champs, on arrivait en bas, et il
+    // n'y avait rien a presser. Aucun message, aucune trace, aucun recours :
+    // le seul endroit ou la raison etait ecrite, c'etait le code.
+    //
+    // Et le refus que le serveur prononce - `withErrors(['odac_id' =>
+    // 'required'])`, teste juste au-dessus - n'etait rendu nulle part dans la
+    // page : meme en laissant partir la requete, il serait reste muet.
+    $src = (string) file_get_contents(base_path('resources/js/Pages/Propose.jsx'));
+
+    expect($src)->not->toContain('form.processing || needsDevice');
+    expect($src)->toContain('if (needsDevice) {');
+    expect($src)->toContain('form.errors.odac_id');
+    expect($src)->toContain('odac-pick-device');
+
+    // Et la phrase qui le dit existe dans les deux langues.
+    foreach (['fr', 'en'] as $locale) {
+        $textes = json_decode((string) file_get_contents(base_path("resources/js/i18n/{$locale}.json")), true, 64, JSON_THROW_ON_ERROR);
+        expect($textes['propose']['device_needed'] ?? '')->not->toBe('', "{$locale}: propose.device_needed");
+    }
+});

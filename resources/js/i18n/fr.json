@@ -483,6 +483,7 @@
         "about": "À propos de",
         "any_field": "toute la fiche",
         "pick_device": "Ouvrez d’abord la fiche de l’appareil, puis « Proposer une correction » :",
+        "device_needed": "Choisissez d’abord l’appareil concerné : sans lui, la proposition ne peut être rattachée à rien.",
         "message": "Votre proposition",
         "message_hint": {
             "new_device": "Ce que vous savez de l’appareil : entrées, fréquences, DSD, puce… Même incomplet, c’est utile.",

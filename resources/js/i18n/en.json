@@ -483,6 +483,7 @@
         "about": "About",
         "any_field": "the whole sheet",
         "pick_device": "Open the device's sheet first, then « Propose a correction »:",
+        "device_needed": "Pick the device first: without it, the proposal cannot be attached to anything.",
         "message": "Your proposal",
         "message_hint": {
             "new_device": "What you know about the device: inputs, rates, DSD, chip… Even partial, it helps.",
