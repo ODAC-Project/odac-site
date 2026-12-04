@@ -74,10 +74,20 @@ return [
     | The terms and privacy pages. `validated` is set in CODE, not in the
     | environment, on purpose: validating means changing the text, and the text
     | lives in this repository, so the same reviewed commit carries both.
-    | `version` is the date the texts took effect; change it with the texts.
+    |
+    | ONE VERSION PER TEXT, not one for all three. A single field used to date
+    | /conditions, /confidentialite and the consent text at once. On 2026-12-04
+    | only the privacy notice changed (it now discloses the `odac_lang`
+    | preference cookie): bumping a shared field would have dated terms nobody
+    | touched, and claimed a new consent text on mozaiklabs.fr, which is not
+    | ours to version. Each date is the day that text took effect; change a
+    | date with its own text, in the same reviewed commit.
     */
     'legal' => [
-        'version' => '2026-12-01',
+        'versions' => [
+            'terms' => '2026-12-01',
+            'privacy' => '2026-12-04',
+        ],
         'validated' => true,
         // Where a person exercises their rights: the public contact address
         // of Mozaik Labs, the one its own privacy policy gives.

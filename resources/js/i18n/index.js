@@ -67,6 +67,30 @@ export function useT() {
     return translator(locale);
 }
 
+/**
+ * UN LIEN PORTE SA LANGUE, LE CLIC SUIVANT LA PERDAIT. Le serveur lit `?lang`
+ * avant le cookie, donc un lien partage s'ouvre bien en anglais - mais il
+ * n'ecrit rien, et les liens de la barre de navigation ne portent aucun
+ * parametre : la page suivante retombait sur Accept-Language.
+ *
+ * Mesure du 03/12/2026, avec Accept-Language francais :
+ *   /contribute?lang=en -> en, et AUCUN Set-Cookie
+ *   puis /proposer      -> fr
+ *
+ * On ecrit donc la preference ici, depuis l'adresse deja affichee, ce qui
+ * laisse le serveur sans cookie a poser et fait durer le choix.
+ */
+export function rememberLocaleFromUrl() {
+    const asked = new URLSearchParams(window.location.search).get('lang');
+    // `Object.hasOwn`, PAS `in` : `in` remonte au prototype, donc `toString`
+    // et `constructor` passaient pour des langues. Le serveur filtre de toute
+    // facon par `Locale::resolve`, mais autant ne pas ecrire un cookie absurde.
+    if (!asked || !Object.hasOwn(DICTIONARIES, asked)) return;
+    if (document.cookie.includes(`${COOKIE}=${asked}`)) return;
+    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${COOKIE}=${asked}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+}
+
 /** Switches language: remembered in the preference cookie, then reload. */
 export function switchLocale(locale) {
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';

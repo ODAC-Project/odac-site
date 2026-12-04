@@ -122,3 +122,16 @@ it('names Tune Audio, and no longer the provider, in what people read', function
         expect($plat)->not->toMatch('/[Mm]ozaik/', "{$locale}: the interface must not name the provider");
     }
 });
+
+it('sends the sign-in through a real link, never an Inertia visit', function () {
+    // `/connexion` repond une redirection 302 vers mozaiklabs.fr. Un Link
+    // d'Inertia part en XHR et attend une reponse Inertia : il ne peut pas
+    // suivre une redirection vers un autre domaine, donc le clic de la
+    // pastille ne faisait rien, pendant que le bouton de /proposer - une
+    // balise a depuis le debut - marchait.
+    $source = file_get_contents(resource_path('js/Components/AccountChip.jsx'));
+
+    expect($source)->toContain('href={`/connexion?return=${encodeURIComponent(returnTo)}`}')
+        ->and($source)->not->toContain('</Link>')
+        ->and($source)->not->toContain("import { Link,");
+});

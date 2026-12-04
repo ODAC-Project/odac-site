@@ -5,6 +5,7 @@
 use App\Http\Middleware\AnonymousAccountState;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SetLocale;
+use App\Support\Odac\Locale;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Application;
@@ -47,6 +48,18 @@ return Application::configure(basePath: dirname(__DIR__))
             before: EncryptCookies::class,
             prepend: AnonymousAccountState::class,
         );
+        // LA LANGUE N'EST PAS CHIFFREE, ET SANS CELA /proposer EST TOUJOURS EN
+        // FRANCAIS. `odac_lang` est ecrit en clair par le bouton FR/EN dans le
+        // navigateur ; EncryptCookies, present dans le groupe ci-dessous,
+        // essaie de le dechiffrer, echoue et le RETIRE de la requete. SetLocale
+        // ne voit alors plus rien et retombe sur Accept-Language.
+        //
+        // Mesure du 03/12/2026, avec Accept-Language francais et
+        // `Cookie: odac_lang=en` :
+        //   /contribute -> en      /pourquoi -> en      /proposer -> fr
+        // Les deux premieres n'ont pas EncryptCookies, la troisieme si. C'est
+        // la seule difference entre elles.
+        $middleware->encryptCookies(except: [Locale::COOKIE]);
         $middleware->group('contribution', [
             EncryptCookies::class,
             AddQueuedCookiesToResponse::class,
