@@ -66,6 +66,11 @@ class MozaikAuthController extends Controller
 
         $request->session()->forget('mozaik_consent_asked');
         $request->session()->regenerate();
+        // `regenerate()` change l'identifiant mais GARDE les donnees : sans ce
+        // `forget`, une connexion dans un navigateur ou quelqu'un n'avait pas
+        // ferme sa session heritait de son pseudonyme. La valeur se recalcule
+        // depuis la base au premier appel de `pseudonym()`.
+        $request->session()->forget('odac_pseudonym');
         $request->session()->put('mozaik_user', [
             'sub' => $identity['sub'],
             'consent_version' => $identity['consent_version'],
@@ -133,8 +138,14 @@ class MozaikAuthController extends Controller
 
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget('mozaik_user');
-        $request->session()->regenerate();
+        // `invalidate()`, PAS `forget('mozaik_user')`. Oublier la seule cle du
+        // compte laissait `odac_pseudonym` derriere : sur un poste partage, A
+        // se deconnectait, B se connectait dans le meme navigateur, et la
+        // pastille de B affichait le pseudonyme de A - tandis que le
+        // formulaire, qui relit la base, montrait le bon. C'est aussi ce que
+        // /confidentialite promet : la session « disparait a la deconnexion ».
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         // PAS vers /proposer : cette adresse rend 404 des que la contribution
         // est fermee, et la pastille propose la sortie depuis n'importe quelle
