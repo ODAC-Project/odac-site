@@ -5,8 +5,8 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\OpenProposalPullRequest;
 use App\Jobs\NotifyCuratorOfProposal;
+use App\Jobs\OpenProposalPullRequest;
 use App\Models\OdacDevice;
 use App\Models\OdacProposal;
 use App\Support\Odac\Contribution;

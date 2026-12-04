@@ -90,4 +90,26 @@ class OdacProposal extends Model
 
         return $value === '' ? null : mb_substr($value, 0, 40);
     }
+
+    /**
+     * Le pseudonyme sous lequel cette personne a publie la derniere fois.
+     *
+     * IL EST DEJA LA, ET C'EST TOUT L'INTERET. Chaque proposition porte
+     * `author_pseudonym` a cote de `author_id` : retrouver le choix ne demande
+     * donc aucune donnee nouvelle, aucune colonne et rien de plus chez le
+     * fournisseur d'identite. Le consentement du 01/12 prevoit ce pseudonyme
+     * en toutes lettres - « signes du pseudonyme que je choisis » - alors que
+     * le nom du compte et l'adresse, eux, en sont exclus.
+     *
+     * `null` quand la personne n'en a jamais choisi : la contribution part
+     * alors en « anonymous », et c'est aussi ce que la pastille affiche.
+     */
+    public static function lastPseudonymFor(string $authorId): ?string
+    {
+        return static::query()
+            ->where('author_id', $authorId)
+            ->whereNotNull('author_pseudonym')
+            ->orderByDesc('id')
+            ->value('author_pseudonym');
+    }
 }

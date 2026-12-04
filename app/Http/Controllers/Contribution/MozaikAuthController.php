@@ -5,10 +5,11 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
+use App\Models\OdacProposal;
 use App\Support\Odac\MozaikOAuth;
 use App\Support\Odac\Query;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -89,9 +90,9 @@ class MozaikAuthController extends Controller
     {
         return response()->json([
             'signed_in' => self::user($request) !== null,
-            // The pseudonym last published under, remembered when a proposal
-            // was sent. Never the identifier: it stays in the session.
-            'pseudonym' => $request->session()->get('odac_pseudonym'),
+            // The pseudonym last published under. Never the identifier: it
+            // stays in the session.
+            'pseudonym' => self::pseudonym($request),
             // The chip lives on pages that have no session and therefore no
             // CSRF token in their HTML. Signing out is a POST and must stay
             // one, so the token travels with the state, from the one place
@@ -99,6 +100,35 @@ class MozaikAuthController extends Controller
             // caller cannot read this answer.
             'token' => csrf_token(),
         ])->header('Cache-Control', 'no-store, private');
+    }
+
+    /**
+     * LE PSEUDONYME SURVIT A LA SESSION, ET IL LE DOIT.
+     *
+     * Il n'etait mis en session qu'a l'ENVOI d'une proposition. Quelqu'un qui
+     * se connectait sans en envoyer - ou qui revenait le lendemain - voyait
+     * « anonymous » alors qu'il avait deja publie sous un nom : la pastille
+     * disait le contraire de ce que portaient ses contributions.
+     *
+     * On va donc le relire la ou il est deja ecrit, dans ses propres
+     * propositions, une fois par session. `exists` et non `has` : une personne
+     * qui n'a jamais choisi de pseudonyme vaut `null`, et `has` rendrait faux
+     * pour cette valeur, ce qui relancerait la requete a chaque passage de la
+     * pastille - c'est-a-dire a chaque page.
+     */
+    private static function pseudonym(Request $request): ?string
+    {
+        if ($request->session()->exists('odac_pseudonym')) {
+            return $request->session()->get('odac_pseudonym');
+        }
+        $user = self::user($request);
+        if ($user === null) {
+            return null;
+        }
+        $pseudonym = OdacProposal::lastPseudonymFor((string) $user['sub']);
+        $request->session()->put('odac_pseudonym', $pseudonym);
+
+        return $pseudonym;
     }
 
     public function logout(Request $request): RedirectResponse

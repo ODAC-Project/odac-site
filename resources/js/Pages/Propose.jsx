@@ -27,7 +27,8 @@ export default function Propose({
         message: "",
         source_url: "",
         // Empty = published as `anonymous` (decision of 2026-11-25).
-        pseudonym: "",
+        // Deja choisi : on le remet, pour ne pas le retaper ni le varier.
+        pseudonym: user?.pseudonym ?? "",
         licence: false,
     });
     const d = form.data;

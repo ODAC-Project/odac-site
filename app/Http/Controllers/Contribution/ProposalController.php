@@ -5,8 +5,8 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
-use App\Jobs\OpenProposalPullRequest;
 use App\Jobs\NotifyCuratorOfProposal;
+use App\Jobs\OpenProposalPullRequest;
 use App\Models\OdacDevice;
 use App\Models\OdacProposal;
 use App\Support\Odac\Contribution;
@@ -107,10 +107,20 @@ class ProposalController extends Controller
      * What the pages may know of the person signed in: that they are, and
      * nothing else. The identifier stays in the session.
      *
-     * @return array{signed_in: true}|null
+     * LE PSEUDONYME DEJA CHOISI VOYAGE AVEC, et rien d'autre. Sans lui, qui
+     * avait deja publie sous un nom devait le retaper a chaque proposition, et
+     * une faute de frappe signait la suivante sous un autre nom. C'est une
+     * valeur que la personne a elle-meme ecrite ici, pas une identite venue du
+     * fournisseur : le nom du compte et l'adresse, eux, restent hors du site.
+     *
+     * @return array{signed_in: true, pseudonym: string|null}|null
      */
     public static function signedIn(Request $request): ?array
     {
-        return MozaikAuthController::user($request) !== null ? ['signed_in' => true] : null;
+        $user = MozaikAuthController::user($request);
+
+        return $user !== null
+            ? ['signed_in' => true, 'pseudonym' => OdacProposal::lastPseudonymFor((string) $user['sub'])]
+            : null;
     }
 }
