@@ -361,14 +361,44 @@ it('keeps the reading pages free of session and cookies', function () {
     }
 });
 
-it('serves the validated terms and privacy pages, indexable, with their version and a real contact', function (string $url, string $component) {
+it('serves the validated terms and privacy pages, indexable, with their version and a real contact', function (string $url, string $component, string $version) {
     $response = $this->get($url)->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component($component)
             ->where('legal.validated', true)
-            ->where('legal.version', '2026-12-01')
+            // Chaque page porte SA date : la notice de confidentialite a change
+            // le 04/12 (le cookie odac_lang), les conditions non. Si les deux
+            // valeurs redeviennent egales, c'est qu'un champ unique est revenu.
+            ->where('legal.version', $version)
             ->where('legal.contact_url', 'contact@mozaiklabs.fr'));
     expect($response->headers->has('X-Robots-Tag'))->toBeFalse();
-})->with([['/conditions', 'Legal/Terms'], ['/confidentialite', 'Legal/Privacy']]);
+})->with([
+    ['/conditions', 'Legal/Terms', '2026-12-01'],
+    ['/confidentialite', 'Legal/Privacy', '2026-12-04'],
+]);
+
+it('discloses the odac_lang preference cookie in the privacy notice, in both languages', function () {
+    $texte = file_get_contents(resource_path('js/Pages/Legal/Privacy.jsx'));
+
+    // La page affirmait « ne deposent aucun cookie » alors que le navigateur en
+    // ecrivait un pour un an. Ces formulations-la ne doivent pas revenir.
+    $mortes = [
+        'ne deposent aucun cookie',
+        'ne déposent aucun cookie',
+        'Reading pages set no cookie',
+        'Les seules pages qui posent un cookie',
+        'Only the contribution pages (/proposer and the sign-in) set a cookie',
+    ];
+    foreach ($mortes as $morte) {
+        expect(str_contains($texte, $morte))
+            ->toBeFalse("Privacy.jsx dit encore « {$morte} », ce qui est faux depuis odac_lang");
+    }
+
+    // Et le cookie doit etre nomme, dans les deux langues.
+    foreach (['odac_lang', 'bouton FR/EN', 'FR/EN button', 'pendant un an', 'for one year'] as $attendu) {
+        expect(str_contains($texte, $attendu))
+            ->toBeTrue("Privacy.jsx ne dit pas « {$attendu} »");
+    }
+});
 
 it('keeps no placeholder in the legal texts', function (string $file) {
     $text = file_get_contents(resource_path("js/Pages/Legal/{$file}.jsx"));

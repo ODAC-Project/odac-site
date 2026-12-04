@@ -162,9 +162,13 @@ class PageController extends Controller
     private function legalPage(Request $request, string $component): Response
     {
         $legal = (array) config('odac.legal');
+        // Chaque texte porte SA date : `Legal/Terms` -> terms,
+        // `Legal/Privacy` -> privacy. Voir le commentaire de config/odac.php.
+        $quel = $component === 'Legal/Privacy' ? 'privacy' : 'terms';
+        $versions = (array) ($legal['versions'] ?? []);
         $response = $this->publicPage(Inertia::render($component, [
             'legal' => [
-                'version' => (string) ($legal['version'] ?? ''),
+                'version' => (string) ($versions[$quel] ?? ''),
                 'validated' => (bool) ($legal['validated'] ?? false),
                 'contact_url' => (string) ($legal['contact_url'] ?? '') ?: null,
                 'mozaik_url' => (string) config('odac.mozaik.base_url'),

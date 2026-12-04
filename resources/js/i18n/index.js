@@ -82,7 +82,10 @@ export function useT() {
  */
 export function rememberLocaleFromUrl() {
     const asked = new URLSearchParams(window.location.search).get('lang');
-    if (!asked || !(asked in DICTIONARIES)) return;
+    // `Object.hasOwn`, PAS `in` : `in` remonte au prototype, donc `toString`
+    // et `constructor` passaient pour des langues. Le serveur filtre de toute
+    // facon par `Locale::resolve`, mais autant ne pas ecrire un cookie absurde.
+    if (!asked || !Object.hasOwn(DICTIONARIES, asked)) return;
     if (document.cookie.includes(`${COOKIE}=${asked}`)) return;
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${COOKIE}=${asked}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;

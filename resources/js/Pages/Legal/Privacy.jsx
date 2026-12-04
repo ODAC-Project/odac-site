@@ -2,24 +2,34 @@
 import LegalPage from './LegalPage';
 
 /**
- * Privacy notice of odac.tune.audio, version 2026-12-01, published when the
- * contribution opened (decision of Bertrand on 2026-12-01, on Rémi's advice,
- * without a lawyer's review). It describes what the code does, no more: if the
- * code changes what it collects or how long it keeps it, this text and
- * `config('odac.legal.version')` change in the same pull request.
+ * Privacy notice of odac.tune.audio, version 2026-12-04, first published on
+ * 2026-12-01 when the contribution opened (decision of Bertrand on 2026-12-01,
+ * on Rémi's advice, without a lawyer's review). It describes what the code
+ * does, no more: if the code changes what it collects or how long it keeps it,
+ * this text and `config('odac.legal.versions.privacy')` change in the same
+ * pull request.
+ *
+ * VERSION 2026-12-04: the language preference cookie. Until then this page
+ * said reading pages set no cookie, and that only the contribution pages set
+ * one. Both became false when `rememberLocaleFromUrl` started writing
+ * `odac_lang` for a year from a `?lang=` link, and the FR/EN button had been
+ * writing it all along without the page ever saying so. The server still sets
+ * no cookie on a reading page — the browser does, which for the reader is the
+ * same thing.
  */
 const TEXTS = {
     fr: {
         title: 'Confidentialité',
-        version: 'Version du texte, en vigueur depuis le 1er décembre 2026 :',
+        version: 'Version du texte, en vigueur depuis le 4 décembre 2026 :',
         intro: 'Ce que odac.tune.audio sait de vous, pourquoi, combien de temps, et à qui il le transmet.',
         sections: [
             ['Qui est responsable',
                 'Le site odac.tune.audio est édité par Mozaik Labs — Bertrand Clech, auto-entrepreneur, France, responsable des traitements décrits ici. Contact : {contact}.'],
             ['Lire la base',
-                'Les pages de lecture ne déposent aucun cookie et ne mesurent pas l’audience. Les journaux techniques du serveur (adresse IP, date, page demandée) servent à la sécurité et au diagnostic ; ils sont effacés au plus tard 12 mois après leur création.'],
+                'Les pages de lecture ne mesurent pas l’audience et le serveur n’y dépose aucun cookie. Les journaux techniques du serveur (adresse IP, date, page demandée) servent à la sécurité et au diagnostic ; ils sont effacés au plus tard 12 mois après leur création.',
+                'Un seul cookie peut être déposé en lecture, par votre navigateur et non par le serveur : « odac_lang », qui retient la langue d’affichage que vous avez choisie, pendant un an. Il est écrit quand vous utilisez le bouton FR/EN, et quand vous ouvrez un lien portant « ?lang= ». Il ne contient que « fr » ou « en », ne permet pas de vous reconnaître, et n’est transmis à personne. Supprimer les cookies de ce site l’efface.'],
             ['Se connecter pour proposer',
-                'Les seules pages qui posent un cookie sont celles de la contribution (/proposer et la connexion) : un cookie de session, strictement nécessaire, qui disparaît à la déconnexion ou après 2 heures d’inactivité.',
+                'Les seules pages où le serveur pose un cookie sont celles de la contribution (/proposer et la connexion) : un cookie de session, strictement nécessaire, qui disparaît à la déconnexion ou après 2 heures d’inactivité.',
                 'La connexion passe par votre compte Mozaik Labs. Ce site en reçoit un identifiant propre à ODAC, qui n’est ni votre numéro de compte, ni votre nom, ni votre adresse e-mail, et l’indication que vous avez accepté le texte de consentement en vigueur.',
                 'Ce consentement est recueilli et conservé par mozaiklabs.fr ({mozaik}), dont la politique de confidentialité s’applique à votre compte.'],
             ['Ce que nous gardons d’une proposition',
@@ -40,15 +50,16 @@ const TEXTS = {
     },
     en: {
         title: 'Privacy',
-        version: 'Text version, in force since 1 December 2026:',
+        version: 'Text version, in force since 4 December 2026:',
         intro: 'What odac.tune.audio knows about you, why, for how long, and whom it passes it to.',
         sections: [
             ['Who is responsible',
                 'odac.tune.audio is published by Mozaik Labs — Bertrand Clech, sole proprietor, France, the controller of the processing described here. Contact: {contact}.'],
             ['Reading the database',
-                'Reading pages set no cookie and measure no audience. The server’s technical logs (IP address, date, page requested) serve security and diagnosis; they are deleted at the latest 12 months after they were created.'],
+                'Reading pages measure no audience, and the server sets no cookie on them. The server’s technical logs (IP address, date, page requested) serve security and diagnosis; they are deleted at the latest 12 months after they were created.',
+                'One cookie may be set while reading, by your browser and not by the server: “odac_lang”, which remembers the display language you chose, for one year. It is written when you use the FR/EN button, and when you open a link carrying “?lang=”. It holds nothing but “fr” or “en”, cannot be used to recognise you, and is passed to nobody. Clearing this site’s cookies removes it.'],
             ['Signing in to propose',
-                'Only the contribution pages (/proposer and the sign-in) set a cookie: a strictly necessary session cookie, gone at sign-out or after 2 hours of inactivity.',
+                'The only pages where the server sets a cookie are the contribution ones (/proposer and the sign-in): a strictly necessary session cookie, gone at sign-out or after 2 hours of inactivity.',
                 'Sign-in uses your Mozaik Labs account. This site receives an identifier made for ODAC alone — not your account number, name or e-mail address — and whether you accepted the current consent text.',
                 'That consent is collected and kept by mozaiklabs.fr ({mozaik}), whose privacy policy covers your account.'],
             ['What we keep of a proposal',
