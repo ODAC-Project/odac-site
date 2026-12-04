@@ -5,10 +5,11 @@
 namespace App\Http\Controllers\Contribution;
 
 use App\Http\Controllers\Controller;
+use App\Models\OdacProposal;
 use App\Support\Odac\MozaikOAuth;
 use App\Support\Odac\Query;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -65,6 +66,11 @@ class MozaikAuthController extends Controller
 
         $request->session()->forget('mozaik_consent_asked');
         $request->session()->regenerate();
+        // `regenerate()` change l'identifiant mais GARDE les donnees : sans ce
+        // `forget`, une connexion dans un navigateur ou quelqu'un n'avait pas
+        // ferme sa session heritait de son pseudonyme. La valeur se recalcule
+        // depuis la base au premier appel de `pseudonym()`.
+        $request->session()->forget('odac_pseudonym');
         $request->session()->put('mozaik_user', [
             'sub' => $identity['sub'],
             'consent_version' => $identity['consent_version'],
@@ -89,9 +95,9 @@ class MozaikAuthController extends Controller
     {
         return response()->json([
             'signed_in' => self::user($request) !== null,
-            // The pseudonym last published under, remembered when a proposal
-            // was sent. Never the identifier: it stays in the session.
-            'pseudonym' => $request->session()->get('odac_pseudonym'),
+            // The pseudonym last published under. Never the identifier: it
+            // stays in the session.
+            'pseudonym' => self::pseudonym($request),
             // The chip lives on pages that have no session and therefore no
             // CSRF token in their HTML. Signing out is a POST and must stay
             // one, so the token travels with the state, from the one place
@@ -101,10 +107,45 @@ class MozaikAuthController extends Controller
         ])->header('Cache-Control', 'no-store, private');
     }
 
+    /**
+     * LE PSEUDONYME SURVIT A LA SESSION, ET IL LE DOIT.
+     *
+     * Il n'etait mis en session qu'a l'ENVOI d'une proposition. Quelqu'un qui
+     * se connectait sans en envoyer - ou qui revenait le lendemain - voyait
+     * « anonymous » alors qu'il avait deja publie sous un nom : la pastille
+     * disait le contraire de ce que portaient ses contributions.
+     *
+     * On va donc le relire la ou il est deja ecrit, dans ses propres
+     * propositions, une fois par session. `exists` et non `has` : une personne
+     * qui n'a jamais choisi de pseudonyme vaut `null`, et `has` rendrait faux
+     * pour cette valeur, ce qui relancerait la requete a chaque passage de la
+     * pastille - c'est-a-dire a chaque page.
+     */
+    private static function pseudonym(Request $request): ?string
+    {
+        if ($request->session()->exists('odac_pseudonym')) {
+            return $request->session()->get('odac_pseudonym');
+        }
+        $user = self::user($request);
+        if ($user === null) {
+            return null;
+        }
+        $pseudonym = OdacProposal::lastPseudonymFor((string) $user['sub']);
+        $request->session()->put('odac_pseudonym', $pseudonym);
+
+        return $pseudonym;
+    }
+
     public function logout(Request $request): RedirectResponse
     {
-        $request->session()->forget('mozaik_user');
-        $request->session()->regenerate();
+        // `invalidate()`, PAS `forget('mozaik_user')`. Oublier la seule cle du
+        // compte laissait `odac_pseudonym` derriere : sur un poste partage, A
+        // se deconnectait, B se connectait dans le meme navigateur, et la
+        // pastille de B affichait le pseudonyme de A - tandis que le
+        // formulaire, qui relit la base, montrait le bon. C'est aussi ce que
+        // /confidentialite promet : la session « disparait a la deconnexion ».
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
         // PAS vers /proposer : cette adresse rend 404 des que la contribution
         // est fermee, et la pastille propose la sortie depuis n'importe quelle

@@ -4,6 +4,7 @@
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)->use(RefreshDatabase::class)->in('Feature');
@@ -50,7 +51,7 @@ function odac_device_line(string $id, array $data = []): string
 }
 
 /** Bytes a response really puts on the wire (BinaryFileResponse included). */
-function odac_sent_bytes(\Illuminate\Testing\TestResponse $response): string
+function odac_sent_bytes(TestResponse $response): string
 {
     ob_start();
     $response->baseResponse->sendContent();

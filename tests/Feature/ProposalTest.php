@@ -168,9 +168,36 @@ it('prefills the form from the sheet and is never cached', function () {
             ->where('user', null));
 });
 
-it('tells the page that someone is signed in, and nothing else', function () {
-    $this->withSession(odac_signed_in())->get('/proposer')
-        ->assertInertia(fn (Assert $page) => $page->where('user', ['signed_in' => true]));
+it('tells the page that someone is signed in, plus the pseudonym they chose, and nothing else', function () {
+    // CE QUI EST INTERDIT ICI N'A PAS CHANGE : l'identifiant opaque ne doit
+    // jamais atteindre la page. Le pseudonyme, lui, est une valeur que la
+    // personne a elle-meme ecrite dans ce formulaire, et le consentement du
+    // 01/12 la nomme - « signes du pseudonyme que je choisis ». Le nom du
+    // compte et l'adresse en sont exclus et restent hors du site.
+    $reponse = $this->withSession(odac_signed_in())->get('/proposer');
+
+    $reponse->assertInertia(fn (Assert $page) => $page
+        ->where('user', ['signed_in' => true, 'pseudonym' => null]));
+
+    expect($reponse->getContent())->not->toContain('odac_0123456789abcdef');
+});
+
+it('gives back the pseudonym already chosen, and still no identifier', function () {
+    OdacProposal::create([
+        'kind' => 'new_device',
+        'device_name' => 'Essai',
+        'message' => 'Un message assez long pour passer la regle.',
+        'author_id' => 'odac_0123456789abcdef',
+        'author_pseudonym' => 'bancs-et-mesures',
+        'licence_agreed_at' => now(),
+    ]);
+
+    $reponse = $this->withSession(odac_signed_in())->get('/proposer');
+
+    $reponse->assertInertia(fn (Assert $page) => $page
+        ->where('user', ['signed_in' => true, 'pseudonym' => 'bancs-et-mesures']));
+
+    expect($reponse->getContent())->not->toContain('odac_0123456789abcdef');
 });
 
 it('refuses a proposal without a Mozaik Labs sign-in', function () {

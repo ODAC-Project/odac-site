@@ -2,8 +2,8 @@
 
 // SPDX-License-Identifier: Apache-2.0
 
-use App\Models\OdacProposal;
 use App\Http\Middleware\AnonymousAccountState;
+use App\Models\OdacProposal;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 
 beforeEach(function () {

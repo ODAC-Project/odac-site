@@ -2,6 +2,7 @@
 
 // SPDX-License-Identifier: Apache-2.0
 
+use App\Http\Controllers\MirrorController;
 use App\Models\OdacSnapshot;
 use Illuminate\Support\Facades\DB;
 
@@ -101,7 +102,7 @@ it('says 404 with no-store before any ingestion', function () {
 });
 
 it('accepts gzip according to q-values', function (string $header, bool $expected) {
-    expect(\App\Http\Controllers\MirrorController::acceptsGzip($header))->toBe($expected);
+    expect(MirrorController::acceptsGzip($header))->toBe($expected);
 })->with([
     ['gzip, deflate, br', true],
     ['GZIP', true],

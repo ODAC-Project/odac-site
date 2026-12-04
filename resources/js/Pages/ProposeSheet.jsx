@@ -43,8 +43,10 @@ export default function ProposeSheet({
         source_names_subject: true,
         message: "",
         payload: {},
-        // Empty = published as `anonymous` (decision of 2026-11-25).
-        pseudonym: "",
+        // Pre-rempli comme dans Propose.jsx : la personne a deja choisi un nom,
+        // le formulaire de fiche le reprend au lieu de le redemander. Vide =
+        // publie en `anonymous` (decision du 25/11/2026).
+        pseudonym: user?.pseudonym ?? "",
         licence: false,
     });
     const d = form.data;

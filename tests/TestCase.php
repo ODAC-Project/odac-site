@@ -6,6 +6,7 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -25,7 +26,7 @@ abstract class TestCase extends BaseTestCase
 
         $this->withoutVite();
         // Never reach the real source (raw.githubusercontent.com) from a test.
-        \Illuminate\Support\Facades\Http::preventStrayRequests();
+        Http::preventStrayRequests();
     }
 
     protected function tearDown(): void
