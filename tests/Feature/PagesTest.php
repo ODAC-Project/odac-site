@@ -2,6 +2,8 @@
 
 // SPDX-License-Identifier: Apache-2.0
 
+use App\Models\OdacDevice;
+use App\Models\OdacSnapshot;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -10,7 +12,7 @@ beforeEach(function () {
 });
 
 it('computes the completeness level from the vocabulary, not from a stored figure', function () {
-    $levels = \App\Models\OdacDevice::query()->pluck('level', 'odac_id')->all();
+    $levels = OdacDevice::query()->pluck('level', 'odac_id')->all();
 
     // convertisseur-un carries every level-2 field, not the level-3 ones.
     expect($levels['atelier-demo/convertisseur-un'])->toBe(2)
@@ -27,7 +29,7 @@ it('keeps identity apart from the content level', function () {
     odac_publish($this->dist['dir'], $lines, '2026.11.27');
     $this->artisan('odac:ingest', ['--source' => $this->dist['dir']])->assertSuccessful();
 
-    $rows = \App\Models\OdacDevice::query()->get()->keyBy('odac_id');
+    $rows = OdacDevice::query()->get()->keyBy('odac_id');
     expect($rows['serie/decrit']->level)->toBe(2)
         ->and($rows['serie/decrit']->identified)->toBeFalse()
         ->and($rows['serie/reconnu']->level)->toBe(0)
@@ -48,7 +50,7 @@ it('leaves the level unknown when the artifact has no completeness vocabulary', 
     odac_publish($this->dist['dir'], $lines, '2026.11.27');
     $this->artisan('odac:ingest', ['--source' => $this->dist['dir']])->assertSuccessful();
 
-    expect(\App\Models\OdacDevice::query()->whereNotNull('level')->count())->toBe(0);
+    expect(OdacDevice::query()->whereNotNull('level')->count())->toBe(0);
     $this->get('/health')->assertInertia(fn (Assert $page) => $page->where('levels.known', false));
 });
 
@@ -165,8 +167,8 @@ it('serves the contribute and help pages without any form', function (string $pa
 ]);
 
 it('renders every page even before the first ingestion', function (string $path) {
-    \App\Models\OdacSnapshot::query()->update(['is_current' => false]);
-    \App\Models\OdacDevice::query()->delete();
+    OdacSnapshot::query()->update(['is_current' => false]);
+    OdacDevice::query()->delete();
 
     $this->get($path)->assertOk();
 })->with(['/', '/devices', '/brands', '/chips', '/stats', '/health', '/compare', '/contribute', '/help']);
